@@ -1,1558 +1,1192 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FinTrack Pro — Gestor de Cobros, Deudas, Tarjetas e Ingresos | Usuario</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <title>Finanzas Personales Pro — Neon + Vercel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <style>
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-    .custom-scroll::-webkit-scrollbar-track { background: #0f172a; }
-    .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
-    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #475569; }
+    body { background-color: #0b1120; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; }
+    .card { background: #111827; border: 1px solid #1f2937; border-radius: 0.75rem; }
+    .tab-btn.active { background: #2563eb; color: #ffffff; border-color: #3b82f6; }
+    .modal-bg { background: rgba(2, 6, 23, 0.8); backdrop-filter: blur(4px); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col">
 
-  <!-- Top Header -->
+  <!-- TOPBAR -->
   <header class="bg-slate-900/90 border-b border-slate-800 sticky top-0 z-30 backdrop-blur">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center font-bold text-lg shadow-lg shadow-blue-500/20">
-          JF
-        </div>
+        <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-white shadow">FP</div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
-            FinTrack Pro <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">v1.0 GitHub Ready</span>
-          </h1>
-          <p class="text-xs text-slate-400">Gestor de Cobros a Terceros, Tarjetas, Deudas e Ingresos • Sincronizado con <span class="text-slate-300 font-mono">tu.correo@gmail.com</span></p>
+          <h1 class="text-base sm:text-lg font-bold text-white leading-tight">Finanzas Personales Pro</h1>
+          <p class="text-xs text-slate-400">GitHub + Vercel + Neon PostgreSQL <span id="syncBadge" class="ml-2 px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px]">Modo Local</span></p>
         </div>
       </div>
-
       <div class="flex flex-wrap items-center gap-2">
-        <button id="btnQuickWhatsapp" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
-          <span>💬</span> Leer Abono WhatsApp
-        </button>
-        <button id="btnExportJson" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
-          ⬇️ Exportar JSON (GitHub)
-        </button>
-        <button id="btnExportCsv" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
-          📊 Exportar CSV
-        </button>
-        <button id="btnResetData" class="px-2.5 py-1.5 rounded-lg bg-slate-800/60 hover:bg-rose-900/40 text-slate-400 hover:text-rose-300 text-xs border border-slate-800 transition" title="Restaurar datos base del correo">
-          ↺ Restaurar Base
-        </button>
+        <button onclick="openCloudModal()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition">Conectar Nube (Neon)</button>
+        <button onclick="exportBackup()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">Respaldo JSON</button>
+        <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 cursor-pointer transition">
+          Importar JSON
+          <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+        </label>
       </div>
     </div>
 
-    <!-- Navigation Tabs -->
-    <div class="max-w-7xl mx-auto px-4 flex overflow-x-auto custom-scroll border-t border-slate-800/60 gap-1 pt-1">
-      <button data-tab="dashboard" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-blue-500 text-blue-400 whitespace-nowrap transition">
-        📊 Resumen & Alertas
-      </button>
-      <button data-tab="cobros" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
-        🤝 Cobros (Compras a Otros) <span id="badgeCobros" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500/20 text-amber-300">20</span>
-      </button>
-      <button data-tab="tarjetas" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
-        💳 Tarjetas, Cortes & MSI
-      </button>
-      <button data-tab="deudas" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
-        🏦 Deudas que Debo a Otros
-      </button>
-      <button data-tab="ingresos" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
-        💰 Ingresos & Efectivo/Transferencia
-      </button>
-      <button data-tab="automatizacion" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
-        ⚙️ WhatsApp + Outlook + GitHub
-      </button>
-    </div>
+    <!-- TABS -->
+    <nav class="max-w-7xl mx-auto px-4 pb-2.5 flex gap-2 overflow-x-auto text-xs font-medium">
+      <button onclick="switchTab('resumen')" id="tab-resumen" class="tab-btn active px-3 py-1.5 rounded-lg border border-slate-800 whitespace-nowrap">Resumen & Alertas</button>
+      <button onclick="switchTab('cobros')" id="tab-cobros" class="tab-btn px-3 py-1.5 rounded-lg border border-slate-800 text-slate-300 hover:bg-slate-800 whitespace-nowrap">Cobros Compras</button>
+      <button onclick="switchTab('prestamos')" id="tab-prestamos" class="tab-btn px-3 py-1.5 rounded-lg border border-slate-800 text-slate-300 hover:bg-slate-800 whitespace-nowrap">Préstamos Otorgados</button>
+      <button onclick="switchTab('tarjetas')" id="tab-tarjetas" class="tab-btn px-3 py-1.5 rounded-lg border border-slate-800 text-slate-300 hover:bg-slate-800 whitespace-nowrap">Tarjetas, Cortes & MSI</button>
+      <button onclick="switchTab('deudas')" id="tab-deudas" class="tab-btn px-3 py-1.5 rounded-lg border border-slate-800 text-slate-300 hover:bg-slate-800 whitespace-nowrap">Deudas que Debo</button>
+      <button onclick="switchTab('fijos')" id="tab-fijos" class="tab-btn px-3 py-1.5 rounded-lg border border-slate-800 text-slate-300 hover:bg-slate-800 whitespace-nowrap">Gastos Fijos & Ingresos</button>
+      <button onclick="switchTab('whatsapp')" id="tab-whatsapp" class="tab-btn px-3 py-1.5 rounded-lg border border-slate-800 text-slate-300 hover:bg-slate-800 whitespace-nowrap">WhatsApp (Lista Blanca)</button>
+    </nav>
   </header>
 
-  <!-- Main Content Container -->
   <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
 
-    <!-- Toast Notification Banner -->
-    <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-medium shadow-xl border border-blue-400/30 flex items-center gap-2">
-      <span id="toastText">Acción completada</span>
-    </div>
+    <!-- ==================== TAB 1: RESUMEN & ALERTAS ==================== -->
+    <section id="view-resumen" class="space-y-6">
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="card p-4">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">Por Cobrar (Compras)</p>
+          <p id="kpiCobrosCompras" class="text-xl font-bold text-amber-400 mt-1">$0.00</p>
+          <p class="text-[11px] text-slate-500 mt-1">Excluye compras propias</p>
+        </div>
+        <div class="card p-4">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">Préstamos Otorgados</p>
+          <p id="kpiPrestamos" class="text-xl font-bold text-orange-400 mt-1">$0.00</p>
+          <p class="text-[11px] text-slate-500 mt-1">Largo plazo (ej. Tío)</p>
+        </div>
+        <div class="card p-4">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">Deuda en Tarjetas</p>
+          <p id="kpiDeudaTarjetas" class="text-xl font-bold text-rose-400 mt-1">$0.00</p>
+          <p id="kpiPagoMesTarjetas" class="text-[11px] text-slate-400 mt-1">Pago mes: $0.00</p>
+        </div>
+        <div class="card p-4">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">Deudas que Debo</p>
+          <p id="kpiDeudasPropias" class="text-xl font-bold text-pink-400 mt-1">$0.00</p>
+          <p class="text-[11px] text-slate-500 mt-1">Préstamos personales</p>
+        </div>
+        <div class="card p-4">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">Gastos Fijos / Mes</p>
+          <p id="kpiGastosFijos" class="text-xl font-bold text-sky-400 mt-1">$0.00</p>
+          <p class="text-[11px] text-slate-500 mt-1">Gasolina, mesadas, etc.</p>
+        </div>
+        <div class="card p-4">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">Liquidez Real</p>
+          <p id="kpiLiquidezTotal" class="text-xl font-bold text-emerald-400 mt-1">$0.00</p>
+          <p id="kpiLiquidezDetalle" class="text-[11px] text-slate-400 mt-1">Efec: $0 | Bco: $0</p>
+        </div>
+      </div>
 
-    <!-- ==================== TAB 1: DASHBOARD & ALERTAS ==================== -->
-    <section id="view-dashboard" class="tab-view space-y-6">
-      <!-- Top Alert Banner for Credit Cards -->
-      <div class="bg-gradient-to-r from-amber-500/10 via-rose-500/10 to-slate-900 border border-amber-500/30 rounded-2xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div class="flex items-start gap-3">
-          <div class="p-2.5 rounded-xl bg-amber-500/20 text-amber-400 text-xl">⏰</div>
+      <!-- Flujo Libre Proyectado -->
+      <div class="card p-4 flex flex-wrap items-center justify-between gap-4 border-l-4 border-l-blue-500">
+        <div>
+          <h2 class="text-sm font-semibold text-white">Balance Mensual Estimado (Flujo Libre)</h2>
+          <p class="text-xs text-slate-400">Ingresos registrados menos Gastos Fijos mensuales activos y Pago No Intereses de tarjetas</p>
+        </div>
+        <div class="text-right">
+          <span id="kpiFlujoLibre" class="text-2xl font-bold text-emerald-400">$0.00</span>
+        </div>
+      </div>
+
+      <!-- Alertas de Tarjetas + Gráficas -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="card p-4 space-y-3">
+          <h3 class="text-sm font-semibold text-white">Alertas de Corte y Fecha Límite</h3>
+          <div id="alertasTarjetasList" class="space-y-2.5 text-xs"></div>
+        </div>
+        <div class="card p-4">
+          <h3 class="text-sm font-semibold text-white mb-2">Panorama General (MXN)</h3>
+          <div class="h-60"><canvas id="chartPanorama"></canvas></div>
+        </div>
+        <div class="card p-4">
+          <h3 class="text-sm font-semibold text-white mb-2">Liquidez por Medio (Efectivo vs Banco)</h3>
+          <div class="h-60"><canvas id="chartLiquidez"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: COBROS COMPRAS ==================== -->
+    <section id="view-cobros" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-white">Compras para Otros y Membresía Compartida</h2>
+          <p class="text-xs text-slate-400">Si compras algo para ti usando la membresía de alguien más, márcalo como <strong class="text-sky-400">Propia (Membresía de Tercero)</strong> para que el saldo por cobrar sea $0.00.</p>
+        </div>
+        <button onclick="openModalCobro()" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">+ Nueva Compra</button>
+      </div>
+
+      <div class="card p-3 flex flex-wrap gap-3 items-center text-xs">
+        <input id="filtroCobroTexto" oninput="renderCobros()" type="text" placeholder="Buscar por comercio, artículo o persona..." class="flex-1 min-w-[200px] bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200" />
+        <select id="filtroCobroClasif" onchange="renderCobros()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200">
+          <option value="TODAS">Todas las clasificaciones</option>
+          <option value="Encargo de Tercero (Por Cobrar)">Encargo de Tercero (Por Cobrar)</option>
+          <option value="Propia (Membresía de Tercero)">Propia (Membresía de Tercero)</option>
+          <option value="Compartida">Compartida</option>
+        </select>
+      </div>
+
+      <div class="card overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-900/80 text-slate-400 uppercase text-[11px]">
+            <tr>
+              <th class="p-3">Fecha</th>
+              <th class="p-3">Comercio / Artículos</th>
+              <th class="p-3">Clasificación</th>
+              <th class="p-3">Persona</th>
+              <th class="p-3 text-right">Total</th>
+              <th class="p-3 text-right">A Cobrar</th>
+              <th class="p-3 text-right">Abonado</th>
+              <th class="p-3 text-right">Pendiente</th>
+              <th class="p-3 text-center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyCobros" class="divide-y divide-slate-800"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PRÉSTAMOS OTORGADOS ==================== -->
+    <section id="view-prestamos" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-white">Préstamos Otorgados a Terceros (Largo Plazo)</h2>
+          <p class="text-xs text-slate-400">Registra entregas múltiples en efectivo o transferencia hechas a una misma persona por distintas razones (ej. apoyos a un familiar) y lleva el saldo exacto.</p>
+        </div>
+        <button onclick="openModalPrestamo()" class="px-3.5 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold">+ Registrar Préstamo</button>
+      </div>
+
+      <!-- Resumen agrupado por persona -->
+      <div id="resumenPrestamosPersona" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+      <div class="card overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-900/80 text-slate-400 uppercase text-[11px]">
+            <tr>
+              <th class="p-3">Fecha</th>
+              <th class="p-3">Persona</th>
+              <th class="p-3">Razón / Motivo</th>
+              <th class="p-3">Medio Entrega</th>
+              <th class="p-3 text-right">Monto Prestado</th>
+              <th class="p-3 text-right">Abonado</th>
+              <th class="p-3 text-right">Pendiente</th>
+              <th class="p-3 text-center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyPrestamos" class="divide-y divide-slate-800"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: TARJETAS & MSI ==================== -->
+    <section id="view-tarjetas" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-white">Tarjetas de Crédito, Fechas de Corte y Desglose MSI</h2>
+          <p class="text-xs text-slate-400">Controla tus fechas límite para evitar intereses y desglosa qué cargos integran cada saldo.</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="openModalTarjeta()" class="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">+ Agregar Tarjeta</button>
+          <button onclick="openModalMsi()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold">+ Agregar Cargo/MSI</button>
+        </div>
+      </div>
+
+      <div id="gridTarjetas" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <div class="card overflow-x-auto">
+        <div class="p-3 border-b border-slate-800 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-white">Desglose de Cargos y Mensualidades (MSI)</h3>
+        </div>
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-900/80 text-slate-400 uppercase text-[11px]">
+            <tr>
+              <th class="p-3">Tarjeta</th>
+              <th class="p-3">Concepto</th>
+              <th class="p-3">Tipo</th>
+              <th class="p-3">Titular</th>
+              <th class="p-3">Plazo</th>
+              <th class="p-3 text-right">Pago Mes</th>
+              <th class="p-3 text-right">Restante</th>
+              <th class="p-3 text-center">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyMsi" class="divide-y divide-slate-800"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: DEUDAS QUE DEBO ==================== -->
+    <section id="view-deudas" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-white">Deudas y Préstamos que Debo a Otros</h2>
+          <p class="text-xs text-slate-400">Lleva el control de lo que debes a familiares o conocidos y descuenta tus abonos en efectivo o transferencia.</p>
+        </div>
+        <button onclick="openModalDeuda()" class="px-3.5 py-2 rounded-lg bg-pink-600 hover:bg-pink-500 text-white text-xs font-semibold">+ Registrar Deuda</button>
+      </div>
+      <div class="card overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-900/80 text-slate-400 uppercase text-[11px]">
+            <tr>
+              <th class="p-3">Fecha</th>
+              <th class="p-3">Acreedor</th>
+              <th class="p-3">Motivo</th>
+              <th class="p-3 text-right">Monto Original</th>
+              <th class="p-3 text-right">Pagado</th>
+              <th class="p-3 text-right">Pendiente</th>
+              <th class="p-3 text-center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyDeudas" class="divide-y divide-slate-800"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: GASTOS FIJOS & INGRESOS ==================== -->
+    <section id="view-fijos" class="hidden space-y-6">
+      <!-- Gastos Fijos -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-sm font-bold text-amber-300">Centro de Alertas de Pago de Tarjetas y Estados de Cuenta</h2>
-            <p class="text-xs text-slate-300 mt-0.5" id="alertBannerSummary">
-              Revisa tus fechas de corte y límite de pago para evitar intereses moratorios. Puedes descargar recordatorios directos para tu calendario.
-            </p>
+            <h2 class="text-lg font-bold text-white">Gastos Fijos Definibles</h2>
+            <p class="text-xs text-slate-400">Define compromisos como Gasolina, Mesada Papá, Mesada Mamá o servicios. Se convierten automáticamente a su equivalente mensual.</p>
           </div>
+          <button onclick="openModalFijo()" class="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold">+ Nuevo Gasto Fijo</button>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="btnGoToCards" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition">
-            Configurar Fechas de Corte
-          </button>
-          <button id="btnDownloadAllIcs" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
-            📅 Descargar Alertas (.ics)
-          </button>
+        <div class="card overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-900/80 text-slate-400 uppercase text-[11px]">
+              <tr>
+                <th class="p-3">Concepto</th>
+                <th class="p-3">Categoría</th>
+                <th class="p-3">Periodicidad</th>
+                <th class="p-3">Medio Pago</th>
+                <th class="p-3 text-right">Monto Base</th>
+                <th class="p-3 text-right">Equivalente Mensual</th>
+                <th class="p-3 text-center">Estado / Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyFijos" class="divide-y divide-slate-800"></tbody>
+          </table>
         </div>
       </div>
 
-      <!-- 4 Main KPI Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <div class="flex items-center justify-between text-xs text-slate-400">
-            <span>Por Cobrar a Terceros (Neto)</span>
-            <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 font-medium">Compras a otros</span>
+      <!-- Ingresos -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Ingresos (Efectivo vs Transferencia)</h2>
+            <p class="text-xs text-slate-400">Separa tu nómina bancaria del efectivo en cartera para no perder visibilidad de tu liquidez.</p>
           </div>
-          <p id="kpiPorCobrar" class="text-2xl font-bold text-amber-400 mt-2">$0.00</p>
-          <p id="kpiPorCobrarSub" class="text-xs text-slate-400 mt-1">Cargado de recibos en Gmail</p>
+          <button onclick="openModalIngreso()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">+ Registrar Ingreso</button>
         </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <div class="flex items-center justify-between text-xs text-slate-400">
-            <span>Deuda Total en Tarjetas</span>
-            <span class="px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 font-medium">Al Corte + MSI</span>
-          </div>
-          <p id="kpiDeudaTarjetas" class="text-2xl font-bold text-rose-400 mt-2">$0.00</p>
-          <p id="kpiDeudaTarjetasSub" class="text-xs text-slate-400 mt-1">Pago para no generar intereses</p>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <div class="flex items-center justify-between text-xs text-slate-400">
-            <span>Préstamos que Debo a Otros</span>
-            <span class="px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 font-medium">Cuentas x Pagar</span>
-          </div>
-          <p id="kpiDeudasTerceros" class="text-2xl font-bold text-purple-400 mt-2">$0.00</p>
-          <p id="kpiDeudasTercerosSub" class="text-xs text-slate-400 mt-1">Saldo pendiente a acreedores</p>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <div class="flex items-center justify-between text-xs text-slate-400">
-            <span>Flujo Disponible (Mes Actual)</span>
-            <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-medium">Efectivo + Banco</span>
-          </div>
-          <p id="kpiFlujoDisponible" class="text-2xl font-bold text-emerald-400 mt-2">$0.00</p>
-          <p id="kpiFlujoSub" class="text-xs text-slate-400 mt-1">Efectivo vs Transferencia</p>
+        <div class="card overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-900/80 text-slate-400 uppercase text-[11px]">
+              <tr>
+                <th class="p-3">Fecha</th>
+                <th class="p-3">Concepto</th>
+                <th class="p-3">Categoría</th>
+                <th class="p-3">Medio</th>
+                <th class="p-3 text-right">Monto</th>
+                <th class="p-3 text-center">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyIngresos" class="divide-y divide-slate-800"></tbody>
+          </table>
         </div>
       </div>
+    </section>
 
-      <!-- Debtors Breakdown & Credit Card Semáforo -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Por Cobrar por Persona -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+    <!-- ==================== TAB 7: WHATSAPP LISTA BLANCA ==================== -->
+    <section id="view-whatsapp" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Whitelist -->
+        <div class="card p-4 space-y-3">
           <div class="flex items-center justify-between">
             <div>
-              <h3 class="text-sm font-bold text-white">Resumen de Cuentas por Cobrar por Persona</h3>
-              <p class="text-xs text-slate-400">Basado en direcciones de envío y recibos de <span class="font-mono">tu.correo@gmail.com</span></p>
+              <h2 class="text-sm font-bold text-white">Lista Blanca de Contactos Autorizados</h2>
+              <p class="text-xs text-slate-400">Solo los mensajes o capturas de estas personas se aceptarán automáticamente.</p>
             </div>
-            <button id="btnAddCompraFromDash" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium transition">
-              + Nueva Compra
-            </button>
+            <button onclick="addWhitelistPrompt()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">+ Agregar</button>
           </div>
-          <div id="debtorsSummaryList" class="space-y-3"></div>
+          <div id="whitelistContainer" class="space-y-2 text-xs"></div>
         </div>
 
-        <!-- Semáforo de Tarjetas de Crédito -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <div>
-              <h3 class="text-sm font-bold text-white">Semáforo de Tarjetas de Crédito y Fechas de Pago</h3>
-              <p class="text-xs text-slate-400">Alertas automáticas para que no se te pase ninguna fecha límite</p>
-            </div>
-            <button id="btnAddCardFromDash" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
-              + Agregar Tarjeta
-            </button>
-          </div>
-          <div id="cardsSemaphoreList" class="space-y-3"></div>
-        </div>
-      </div>
-
-      <!-- Charts Row -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-          <h3 class="text-sm font-bold text-white mb-1">Desglose de Compras 2026 Detectadas en Gmail</h3>
-          <p class="text-xs text-slate-400 mb-4">Comparativa entre Compras para Otros (Por Cobrar), Mixtas/Por Revisar y Gastos Propios</p>
-          <div class="relative h-72">
-            <canvas id="chartComprasCategoria"></canvas>
-          </div>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-          <h3 class="text-sm font-bold text-white mb-1">Composición de Deuda y Liquidez (Efectivo vs Transferencia)</h3>
-          <p class="text-xs text-slate-400 mb-4">Balance entre lo que te deben, lo que debes y tus cobros por método de pago</p>
-          <div class="relative h-72">
-            <canvas id="chartBalanceMetodo"></canvas>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 2: COBROS (COMPRAS A OTROS) ==================== -->
-    <section id="view-cobros" class="tab-view hidden space-y-5">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h2 class="text-base font-bold text-white">Registro de Compras para Otros y Historial de Gmail (2026)</h2>
-            <p class="text-xs text-slate-400 mt-0.5">
-              Detectamos <strong class="text-amber-300">16 pedidos en Sam's Club / Nueva Walmart enviados a Hermana / Familiar (Domicilio Familiar) por $20,267.06 MXN</strong>, además de boletos de conciertos, consolas de AliExpress y productos de mascotas. Puedes cambiar si cada compra es <em>Por Cobrar</em>, <em>Mitad y Mitad</em> o <em>Propia</em>, y registrar abonos en efectivo o transferencia.
-            </p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button id="btnOpenNewCompraModal" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition">
-              + Registrar Compra a Tercero
-            </button>
-          </div>
-        </div>
-
-        <!-- Filters -->
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-800">
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Filtrar por Persona / Deudor</label>
-            <select id="filterDeudor" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200">
-              <option value="ALL">Todos los destinatarios</option>
-              <option value="Hermana / Familiar">Hermana / Familiar (Sam's Club)</option>
-              <option value="Acompañante Concierto">Acompañante Concierto (Helloween / Def Leppard)</option>
-              <option value="Encargo / Familiar">Encargo / Familiar (Mascotas / AliExpress)</option>
-              <option value="Usuario (Propio)">Usuario (Gasto Propio)</option>
+        <!-- Parser -->
+        <div class="card p-4 space-y-3">
+          <h2 class="text-sm font-bold text-white">Procesador de Mensajes / Texto de Capturas WhatsApp</h2>
+          <p class="text-xs text-slate-400">Pega el mensaje recibido o el texto extraído de una captura de transferencia. El sistema valida que pertenezca a tu lista blanca, detecta monto y medio (Efectivo o Transferencia), y lo aplica a su adeudo más antiguo.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="waSender" type="text" placeholder="Nombre del contacto (ej. Tío)" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+            <select id="waDestino" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+              <option value="AUTO">Aplicar a: Automático (Compra o Préstamo)</option>
+              <option value="COBRO">Solo Compras por Cobrar</option>
+              <option value="PRESTAMO">Solo Préstamos Otorgados</option>
             </select>
           </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Clasificación de Cobro</label>
-            <select id="filterTipoCobro" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200">
-              <option value="ALL">Todas las compras (32)</option>
-              <option value="COBRAR">Solo Compras por Cobrar / Mixtas</option>
-              <option value="PROPIO">Solo Gastos Propios</option>
-            </select>
+          <textarea id="waBody" rows="4" placeholder="Ej. Sobrino ya te transferí $2,500 por BBVA clave de rastreo 884920 a cuenta de lo que te debo." class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-xs text-white"></textarea>
+          <div class="flex gap-2">
+            <button onclick="parseWhatsApp()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Validar y Aplicar Abono</button>
+            <button onclick="fillSampleWa()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">Probar Ejemplo</button>
           </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Estado del Pago</label>
-            <select id="filterEstadoCobro" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200">
-              <option value="ALL">Todos los estados</option>
-              <option value="PENDIENTE">Pendiente de cobro</option>
-              <option value="PARCIAL">Abono parcial</option>
-              <option value="LIQUIDADO">Liquidado</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Buscar artículo o folio</label>
-            <input id="searchCobros" type="text" placeholder="Ej. Enfagrow, Toldo, Helloween..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200" />
-          </div>
+          <div id="waResult" class="text-xs"></div>
         </div>
-
-        <!-- Table -->
-        <div class="overflow-x-auto custom-scroll rounded-xl border border-slate-800">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
-                <th class="py-2.5 px-3">Fecha / Folio</th>
-                <th class="py-2.5 px-3">Comercio & Artículos</th>
-                <th class="py-2.5 px-3">Persona / Asignación</th>
-                <th class="py-2.5 px-3">Tarjeta Usada</th>
-                <th class="py-2.5 px-3 text-right">Total Compra</th>
-                <th class="py-2.5 px-3 text-right">Monto a Cobrar</th>
-                <th class="py-2.5 px-3 text-right">Abono Efectivo</th>
-                <th class="py-2.5 px-3 text-right">Abono Transf.</th>
-                <th class="py-2.5 px-3 text-right">Saldo Pendiente</th>
-                <th class="py-2.5 px-3 text-center">Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyCobros" class="divide-y divide-slate-800/70"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 3: TARJETAS, CORTES & MSI ==================== -->
-    <section id="view-tarjetas" class="tab-view hidden space-y-6">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base font-bold text-white">Gestión de Tarjetas de Crédito, Fechas de Corte y Alertas</h2>
-            <p class="text-xs text-slate-400">
-              Configura el día de corte y día límite de pago de cada tarjeta según tus estados de cuenta para activar alertas automáticas.
-            </p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button id="btnOpenNewCardModal" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition">
-              + Agregar Tarjeta / Estado de Cuenta
-            </button>
-            <button id="btnOpenNewMsiModal" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition">
-              + Agregar Cargo / MSI
-            </button>
-          </div>
-        </div>
-
-        <div id="cardsGridContainer" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
-      </div>
-
-      <!-- Desglose de Costos y MSI por Tarjeta -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-bold text-white">Desglose de Costos que Comprenden cada Tarjeta (MSI, Cargos Fijos y Compras)</h3>
-            <p class="text-xs text-slate-400">Aquí ves exactamente qué compras propias o de terceros integran el pago mensual de cada tarjeta.</p>
-          </div>
-          <select id="filterCardMsi" class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200">
-            <option value="ALL">Todas las tarjetas</option>
-          </select>
-        </div>
-
-        <div class="overflow-x-auto custom-scroll rounded-xl border border-slate-800">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
-                <th class="py-2.5 px-3">Tarjeta</th>
-                <th class="py-2.5 px-3">Concepto / Comercio</th>
-                <th class="py-2.5 px-3">Tipo de Cargo</th>
-                <th class="py-2.5 px-3">¿De quién es el gasto?</th>
-                <th class="py-2.5 px-3 text-right">Monto Total</th>
-                <th class="py-2.5 px-3 text-center">Mensualidad / Plazo</th>
-                <th class="py-2.5 px-3 text-right">Pago este Mes</th>
-                <th class="py-2.5 px-3 text-right">Saldo Restante</th>
-                <th class="py-2.5 px-3 text-center">Acción</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyMsiCargos" class="divide-y divide-slate-800/70"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 4: DEUDAS QUE DEBO A OTROS ==================== -->
-    <section id="view-deudas" class="tab-view hidden space-y-5">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base font-bold text-white">Préstamos y Deudas que Debo a los Demás (Cuentas por Pagar)</h2>
-            <p class="text-xs text-slate-400">
-              Registra aquí cualquier préstamo familiar, tanda, adelanto o dinero que te hayan prestado y lleva el control de tus abonos en efectivo o transferencia.
-            </p>
-          </div>
-          <button id="btnOpenNewDeudaModal" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold transition">
-            + Registrar Préstamo / Deuda por Pagar
-          </button>
-        </div>
-
-        <div class="overflow-x-auto custom-scroll rounded-xl border border-slate-800">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
-                <th class="py-2.5 px-3">Fecha</th>
-                <th class="py-2.5 px-3">Acreedor (A quién le debo)</th>
-                <th class="py-2.5 px-3">Motivo / Concepto</th>
-                <th class="py-2.5 px-3 text-right">Monto Prestado</th>
-                <th class="py-2.5 px-3 text-right">Pagado Efectivo</th>
-                <th class="py-2.5 px-3 text-right">Pagado Transf.</th>
-                <th class="py-2.5 px-3 text-right">Saldo por Pagar</th>
-                <th class="py-2.5 px-3 text-center">Estado</th>
-                <th class="py-2.5 px-3 text-center">Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyDeudasPagar" class="divide-y divide-slate-800/70"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 5: INGRESOS & FLUJO ==================== -->
-    <section id="view-ingresos" class="tab-view hidden space-y-5">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base font-bold text-white">Control de Ingresos, Nómina y Reembolsos (Efectivo vs Transferencia)</h2>
-            <p class="text-xs text-slate-400">
-              Separa cuánto dinero tienes físicamente en billetes (efectivo que te dan en mano) vs. saldo en cuenta bancaria (transferencias SPEI y nómina) para saber con qué pagar las tarjetas.
-            </p>
-          </div>
-          <button id="btnOpenNewIngresoModal" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
-            + Registrar Ingreso / Quincena
-          </button>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
-            <span class="text-xs text-slate-400">Efectivo en Mano (Cobros + Ingresos Efectivo)</span>
-            <p id="flujoEfectivoTotal" class="text-xl font-bold text-emerald-400 mt-1">$0.00</p>
-            <p class="text-[11px] text-slate-500 mt-1">Recuerda depositarlo antes de la fecha límite si vas a pagar tarjeta</p>
-          </div>
-          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
-            <span class="text-xs text-slate-400">Saldo en Banco / Transferencias Recibidas</span>
-            <p id="flujoBancoTotal" class="text-xl font-bold text-blue-400 mt-1">$0.00</p>
-            <p class="text-[11px] text-slate-500 mt-1">Nómina + abonos recibidos por SPEI</p>
-          </div>
-          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
-            <span class="text-xs text-slate-400">Compromisos del Mes (Tarjetas + Gastos Fijos)</span>
-            <p id="flujoCompromisosMes" class="text-xl font-bold text-rose-400 mt-1">$0.00</p>
-            <p class="text-[11px] text-slate-500 mt-1">Pagos requeridos en este corte</p>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto custom-scroll rounded-xl border border-slate-800">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
-                <th class="py-2.5 px-3">Fecha</th>
-                <th class="py-2.5 px-3">Concepto / Fuente</th>
-                <th class="py-2.5 px-3">Categoría</th>
-                <th class="py-2.5 px-3">Medio (Efectivo / Transferencia)</th>
-                <th class="py-2.5 px-3 text-right">Monto ($ MXN)</th>
-                <th class="py-2.5 px-3 text-center">Acción</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyIngresos" class="divide-y divide-slate-800/70"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 6: AUTOMATIZACIÓN WHATSAPP + OUTLOOK + GITHUB ==================== -->
-    <section id="view-automatizacion" class="tab-view hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Simulador / Lector Automático de Mensajes de WhatsApp -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-          <div class="flex items-center gap-2">
-            <span class="text-xl">💬</span>
-            <div>
-              <h3 class="text-sm font-bold text-white">Lector Inteligente de Mensajes y Comprobantes de WhatsApp</h3>
-              <p class="text-xs text-slate-400">Pega aquí el mensaje de WhatsApp o texto del SPEI/efectivo y el sistema detecta persona, monto y método automáticamente.</p>
-            </div>
-          </div>
-
-          <textarea id="waInputText" rows="4" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-200 font-mono" placeholder="Ejemplo: Hola Chuy, te mandé $1,020.95 por transferencia SPEI de lo de la leche Enfagrow de Sam's. O bien: Te dejé $500 en efectivo en la mesa para abonar a la cuenta."></textarea>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="btnParseWhatsapp" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
-              ⚡ Analizar y Aplicar Abono
-            </button>
-            <button id="btnLoadSampleWa1" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition">
-              Probar Ejemplo Transferencia WhatsApp
-            </button>
-            <button id="btnLoadSampleWa2" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition">
-              Probar Ejemplo Efectivo
-            </button>
-          </div>
-
-          <div id="waParseResultBox" class="hidden bg-slate-950 border border-emerald-500/30 rounded-xl p-3.5 text-xs space-y-2"></div>
-        </div>
-
-        <!-- Guía Paso a Paso Outlook -> Gmail & GitHub -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-          <h3 class="text-sm font-bold text-white">🔗 Cómo Conectar tu Outlook (<span class="font-mono text-blue-400">wizlow.matt@outlook.com</span>) a este Gmail</h3>
-          <p class="text-xs text-slate-300 leading-relaxed">
-            En la auditoría de tu Gmail detectamos que tu cuenta de recuperación vinculada es <strong class="text-white">wizlow.matt@outlook.com</strong>. Para que yo (y tu script de Google Apps Script) podamos leer en automático todos los estados de cuenta y compras que llegan a tu Outlook sin que tengas que subirlos manualmente cada vez, tienes <strong>2 opciones muy rápidas</strong>:
-          </p>
-          <ol class="text-xs text-slate-300 space-y-2 list-decimal list-inside bg-slate-950 p-3.5 rounded-xl border border-slate-800">
-            <li>
-              <strong class="text-blue-400">Reenvío Automático en Outlook.com (Recomendado - Toma 1 minuto):</strong>
-              Entra a <em>Outlook.com → Configuración (⚙️) → Correo → Reenvío</em>, activa <strong>"Habilitar el reenvío"</strong>, escribe <code class="text-emerald-400">tu.correo@gmail.com</code> y marca <em>"Conservar una copia de los mensajes reenviados"</em>.
-            </li>
-            <li>
-              <strong class="text-blue-400">Gmailify / Consultar correo de otras cuentas en Gmail:</strong>
-              En <em>Gmail (Web) → Configuración (⚙️) → Ver todos los ajustes → Cuentas e importación → Consultar el correo de otras cuentas → Añadir una cuenta de correo</em>, ingresa <code class="text-emerald-400">wizlow.matt@outlook.com</code> y vincula con Microsoft OAuth (Gmailify). Así todas las carpetas de Outlook aparecerán directamente aquí en tu Gmail.
-            </li>
-          </ol>
-
-          <h3 class="text-sm font-bold text-white pt-2">🤖 Cómo Automatizar la Lectura de WhatsApp (3 Rutas)</h3>
-          <ul class="text-xs text-slate-300 space-y-1.5 list-disc list-inside bg-slate-950 p-3.5 rounded-xl border border-slate-800">
-            <li><strong class="text-emerald-400">Ruta A (Gratis e Inmediata — MacroDroid / Tasker en tu Galaxy S26 Ultra):</strong> Lee la notificación entrante de WhatsApp cuando contenga palabras clave (<em>"transferencia", "te deposité", "efectivo", "abono"</em>) y la envía por Webhook HTTP (`doPost`) a tu Google Apps Script.</li>
-            <li><strong class="text-emerald-400">Ruta B (Bot de Telegram / WhatsApp Cloud API + Gemini Flash):</strong> Reenvías la foto del comprobante SPEI o mensaje al bot; el script extrae monto, fecha, banco y deudor con visión OCR y actualiza tu Google Sheet.</li>
-            <li><strong class="text-emerald-400">Ruta C (Exportar Chat de WhatsApp .txt):</strong> Pegas los mensajes directamente en el lector de la izquierda.</li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- Código Google Apps Script Listo para Copiar y Subir a GitHub -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <h3 class="text-sm font-bold text-white">💻 Script de Automatización (`Codigo.gs`) para Google Sheets + Gmail/Outlook + Webhook WhatsApp</h3>
-            <p class="text-xs text-slate-400">Incluido también en el archivo <code class="text-blue-300">finanzas_jesus_github_repo.zip</code> listo para subir a tu repositorio de GitHub.</p>
-          </div>
-          <button id="btnCopyGsCode" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition">
-            📋 Copiar Código .gs
-          </button>
-        </div>
-        <pre id="gsCodeBlock" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-[11px] text-emerald-300 font-mono overflow-x-auto custom-scroll max-h-80">/**
- * FINTRACK PRO - AUTOMATIZACIÓN GMAIL/OUTLOOK + WHATSAPP WEBHOOK + ALERTAS DE TARJETAS
- * Autor: Usuario Domínguez
- * Hoja de Cálculo Vinculada: 1tv7mrAvNv63qzmgF5v8TdbxYozqF-wmAs-U6wAnPHgc
- */
-
-const SPREADSHEET_ID = '1tv7mrAvNv63qzmgF5v8TdbxYozqF-wmAs-U6wAnPHgc';
-
-// 1. Escanea correos nuevos de PayPal, Amazon, Mercado Libre, AliExpress y Bancos
-function sincronizarCorreosCompras() {
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = ss.getSheetByName('2_Cobros_Compras_Otros');
-  const query = '(from:service@paypal.com.mx OR from:aliexpress.com OR from:mercadolibre.com.mx OR from:amazon.com.mx OR "estado de cuenta") newer_than:7d';
-  const threads = GmailApp.search(query, 0, 30);
-
-  threads.forEach(thread => {
-    const msg = thread.getMessages()[0];
-    const body = msg.getPlainBody();
-    const subject = msg.getSubject();
-    const dateStr = Utilities.formatDate(msg.getDate(), 'America/Mexico_City', 'yyyy-MM-dd');
-    const montoMatch = body.match(/\$\s?([0-9,]+\.[0-9]{2})/);
-    const monto = montoMatch ? parseFloat(montoMatch[1].replace(/,/g, '')) : 0;
-    const esHermana = body.indexOf('Hermana') !== -1 || body.indexOf('Enfagrow') !== -1;
-
-    if (monto > 0) {
-      sheet.appendRow([
-        msg.getId(), dateStr, msg.getFrom(), subject,
-        esHermana ? 'Hermana / Familiar' : 'Por Definir',
-        esHermana ? 'Por Cobrar a Tercero' : 'Revisar',
-        'Tarjeta Principal *0000', monto, esHermana ? monto : 0, 0, 0,
-        esHermana ? monto : 0, 'Pendiente',
-        'https://mail.google.com/mail/u/0/#inbox/' + thread.getId(),
-        'Importado automáticamente por Script'
-      ]);
-    }
-  });
-}
-
-// 2. Recibe abonos desde WhatsApp (vía MacroDroid / Make / Webhook HTTP POST)
-function doPost(e) {
-  const data = JSON.parse(e.postData.contents);
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = ss.getSheetByName('5_Ingresos_y_Flujo');
-  sheet.appendRow([
-    Utilities.formatDate(new Date(), 'America/Mexico_City', 'yyyy-MM-dd HH:mm'),
-    'Abono WhatsApp - ' + (data.remitente || 'Tercero'),
-    'Reembolso Cobrado',
-    data.metodo || 'Transferencia',
-     parseFloat(data.monto || 0),
-    data.mensajeOriginal || ''
-  ]);
-  return ContentService.createTextOutput(JSON.stringify({ status: 'OK' })).setMimeType(ContentService.MimeType.JSON);
-}</pre>
       </div>
     </section>
 
   </main>
 
-  <!-- ==================== MODAL: REGISTRAR ABONO (EFECTIVO / TRANSFERENCIA) ==================== -->
-  <div id="modalAbono" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold text-white" id="modalAbonoTitle">Registrar Abono / Pago</h3>
-        <button id="btnCloseModalAbono" class="text-slate-400 hover:text-white text-lg">&times;</button>
+  <!-- MODAL GENÉRICO FORMULARIO -->
+  <div id="modalOverlay" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
+    <div class="card w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 id="modalTitle" class="text-sm font-bold text-white">Formulario</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white text-sm">Cerrar</button>
       </div>
-      <p id="modalAbonoSubtitle" class="text-xs text-slate-400"></p>
-      <input type="hidden" id="modalAbonoTargetId" />
-      <input type="hidden" id="modalAbonoMode" />
-
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs text-slate-300 mb-1">Método de Pago</label>
-          <select id="modalAbonoMetodo" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
-            <option value="EFECTIVO">💵 Efectivo (Entregado en mano)</option>
-            <option value="TRANSFERENCIA">📲 Transferencia SPEI (Comprobante por WhatsApp)</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs text-slate-300 mb-1">Monto del Abono ($ MXN)</label>
-          <input id="modalAbonoMonto" type="number" step="0.01" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-semibold" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-300 mb-1">Nota / Folio WhatsApp (Opcional)</label>
-          <input id="modalAbonoNota" type="text" placeholder="Ej. Me dio billete de $500 o SPEI BBVA..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-        </div>
-      </div>
-
-      <div class="flex justify-end gap-2 pt-2">
-        <button id="btnCancelAbono" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">Cancelar</button>
-        <button id="btnSaveAbono" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Guardar Abono</button>
-      </div>
+      <div id="modalBody" class="space-y-3 text-xs"></div>
     </div>
   </div>
 
-  <!-- ==================== MODAL: NUEVA COMPRA / DEUDA / TARJETA / INGRESO ==================== -->
-  <div id="modalGenericForm" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold text-white" id="genericModalTitle">Nuevo Registro</h3>
-        <button id="btnCloseGenericModal" class="text-slate-400 hover:text-white text-lg">&times;</button>
+  <!-- MODAL NUBE NEON -->
+  <div id="cloudModal" class="hidden fixed inset-0 z-50 modal-bg flex items-center justify-center p-4">
+    <div class="card w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 class="text-sm font-bold text-white">Conexión Segura a Neon (vía Vercel)</h3>
+        <button onclick="closeCloudModal()" class="text-slate-400 hover:text-white text-sm">Cerrar</button>
       </div>
-      <input type="hidden" id="genericModalType" />
-      <div id="genericModalBody" class="space-y-3 text-xs"></div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button id="btnCancelGenericModal" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">Cancelar</button>
-        <button id="btnSaveGenericModal" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white">Guardar Registro</button>
+      <div class="space-y-3 text-xs">
+        <p class="text-slate-400">Al publicar este repositorio en <strong>Vercel</strong> con tus variables <code>DATABASE_URL</code> y <code>APP_PIN</code>, tus datos se sincronizan directo con PostgreSQL en Neon sin pasar por Excel.</p>
+        <div>
+          <label class="block text-slate-400 mb-1">URL de tu Endpoint API</label>
+          <input id="cloudUrl" type="text" value="/api/sync" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Tu PIN Privado (APP_PIN)</label>
+          <input id="cloudPin" type="password" placeholder="Ingresa el PIN que configuraste en Vercel" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        </div>
+        <div class="flex flex-wrap gap-2 pt-2">
+          <button onclick="syncPullFromNeon()" class="flex-1 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold">Descargar de Neon</button>
+          <button onclick="syncPushToNeon()" class="flex-1 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Subir a Neon</button>
+        </div>
+        <p id="cloudStatus" class="text-[11px] text-slate-300"></p>
       </div>
     </div>
   </div>
 
   <script>
-    // ==================== PLANTILLA SEGURA (SIN DATOS PERSONALES PARA GITHUB PUBLICO) ====================
     const INITIAL_STATE = {
       cobros: [
-        { id: 'DEMO-SAMS-01', fecha: '2026-11-14', comercio: "Sam's Club", articulos: 'Producto de despensa / hogar (Encargo de familiar)', deudor: 'Hermana / Familiar', tipo: 'COBRAR', tarjeta: 'Tarjeta Principal *0000', total: 1020.00, cobrar: 1020.00, efectivo: 0, transferencia: 0, url: '', nota: 'Encargo de tercero (Por Cobrar)' },
-        { id: 'DEMO-SAMS-02', fecha: '2026-11-10', comercio: "Sam's Club", articulos: 'Artículo personal comprado con membresía de familiar', deudor: 'Cuenta Propia (Membresía Tercero)', tipo: 'PROPIO', tarjeta: 'Tarjeta Principal *0000', total: 850.00, cobrar: 0, efectivo: 0, transferencia: 0, url: '', nota: 'Propia (Membresía de Tercero) - Sale a otro nombre pero es gasto propio (/usr/bin/bash por cobrar)' },
-        { id: 'DEMO-ML-01', fecha: '2026-11-12', comercio: 'Mercado Libre', articulos: 'Accesorio / Refacción (Ejemplo Mercado Libre)', deudor: 'Amigo / Compañero', tipo: 'COBRAR', tarjeta: 'Mercado Pago', total: 650.00, cobrar: 650.00, efectivo: 200.00, transferencia: 0, url: '', nota: 'Abono inicial en efectivo' }
+        { id: 'DEMO-SAMS-01', fecha: '2026-11-14', comercio: "Sam's Club", articulos: 'Despensa / Encargo familiar', clasificacion: 'Encargo de Tercero (Por Cobrar)', deudor: 'Hermana / Familiar', tarjeta: 'Tarjeta Principal *0000', total: 1020.00, cobrar: 1020.00, efectivo: 0, transferencia: 0, nota: 'Ejemplo por cobrar' },
+        { id: 'DEMO-SAMS-02', fecha: '2026-11-10', comercio: "Sam's Club", articulos: 'Artículo personal con membresía de familiar', clasificacion: 'Propia (Membresía de Tercero)', deudor: 'Cuenta Propia', tarjeta: 'Tarjeta Principal *0000', total: 850.00, cobrar: 0, efectivo: 0, transferencia: 0, nota: 'Gasto propio ($0 por cobrar)' },
+        { id: 'DEMO-ML-01', fecha: '2026-11-12', comercio: 'Mercado Libre', articulos: 'Refacción / Producto ejemplo', clasificacion: 'Encargo de Tercero (Por Cobrar)', deudor: 'Compañero', tarjeta: 'Mercado Pago', total: 650.00, cobrar: 650.00, efectivo: 200.00, transferencia: 0, nota: 'Abono inicial en efectivo' }
+      ],
+      prestamos: [
+        { id: 'PREST-01', fecha: '2026-08-15', persona: 'Tío', razon: 'Préstamo / Apoyo 1 (Ejemplo editable)', medioEntrega: 'TRANSFERENCIA', monto: 50000.00, abonoEfectivo: 5000.00, abonoTransf: 0, nota: 'Puedes registrar cada entrega por separado' },
+        { id: 'PREST-02', fecha: '2026-10-03', persona: 'Tío', razon: 'Préstamo / Apoyo 2 (Ejemplo editable)', medioEntrega: 'EFECTIVO', monto: 50000.00, abonoEfectivo: 0, abonoTransf: 0, nota: 'Segundo préstamo acumulado' }
       ],
       tarjetas: [
-        { id: 'card-1', nombre: 'Tarjeta Principal *0000', banco: 'Banco Principal', terminacion: '0000', limite: 30000, diaCorte: 5, diaPago: 25, pagoNoIntereses: 1870.00, saldoTotal: 1870.00, nota: 'Configura aquí tu día de corte y fecha límite de pago' },
-        { id: 'card-2', nombre: 'Mercado Pago / Línea Crédito', banco: 'Mercado Pago', terminacion: 'MP01', limite: 20000, diaCorte: 10, diaPago: 28, pagoNoIntereses: 650.00, saldoTotal: 2600.00, nota: 'Compras en Mercado Libre y MSI' }
+        { id: 'card-1', nombre: 'Tarjeta Principal *0000', banco: 'Banco Principal', terminacion: '0000', limite: 35000, diaCorte: 5, diaPago: 25, pagoNoIntereses: 1870.00, saldoTotal: 1870.00, nota: 'Actualiza con tu estado de cuenta' },
+        { id: 'card-2', nombre: 'Mercado Pago / Crédito', banco: 'Mercado Pago', terminacion: 'MP01', limite: 25000, diaCorte: 10, diaPago: 28, pagoNoIntereses: 1500.00, saldoTotal: 9000.00, nota: 'Compras a MSI' }
       ],
       msiCargos: [
-        { id: 'msi-1', tarjeta: 'Tarjeta Principal *0000', concepto: 'Compra a 6 MSI (Ejemplo)', tipo: 'Meses Sin Intereses', propietario: 'Propio', total: 3600.00, plazo: '2/6', pagoMes: 600.00, restante: 2400.00 }
+        { id: 'msi-1', tarjeta: 'Mercado Pago / Crédito', concepto: 'Equipo / Compra a 12 MSI (Ejemplo)', tipo: 'Meses Sin Intereses', propietario: 'Propio', total: 18000.00, plazo: '6/12', pagoMes: 1500.00, restante: 9000.00 }
       ],
       deudasPagar: [
-        { id: 'deuda-1', fecha: '2026-11-01', acreedor: 'Familiar / Acreedor (Ejemplo)', motivo: 'Préstamo personal editable', monto: 2000.00, pagadoEfectivo: 500.00, pagadoTransf: 0.00 }
+        { id: 'deuda-1', fecha: '2026-11-01', acreedor: 'Familiar (Ejemplo)', motivo: 'Préstamo personal editable', monto: 3000.00, pagadoEfectivo: 500.00, pagadoTransf: 0 }
+      ],
+      gastosFijos: [
+        { id: 'gf-1', concepto: 'Gasolina', categoria: 'Transporte', periodicidad: 'Quincenal', monto: 1200.00, medioPago: 'TARJETA', diaPago: 15, activo: true },
+        { id: 'gf-2', concepto: 'Mesada Papá', categoria: 'Familia', periodicidad: 'Quincenal', monto: 1000.00, medioPago: 'EFECTIVO', diaPago: 15, activo: true },
+        { id: 'gf-3', concepto: 'Mesada Mamá', categoria: 'Familia', periodicidad: 'Quincenal', monto: 1000.00, medioPago: 'EFECTIVO', diaPago: 15, activo: true },
+        { id: 'gf-4', concepto: 'Internet / Megacable', categoria: 'Servicios', periodicidad: 'Mensual', monto: 550.00, medioPago: 'TARJETA', diaPago: 15, activo: true }
       ],
       ingresos: [
-        { id: 'ing-1', fecha: '2026-11-15', concepto: 'Nómina Quincenal (Ejemplo)', categoria: 'Sueldo / Nómina', medio: 'TRANSFERENCIA', monto: 10000.00 },
-        { id: 'ing-2', fecha: '2026-11-15', concepto: 'Efectivo en cartera (Ejemplo)', categoria: 'Efectivo Inicial', medio: 'EFECTIVO', monto: 1000.00 }
+        { id: 'ing-1', fecha: '2026-11-15', concepto: 'Nómina Quincenal (Ejemplo)', categoria: 'Sueldo / Nómina', medio: 'TRANSFERENCIA', monto: 12500.00 },
+        { id: 'ing-2', fecha: '2026-11-15', concepto: 'Efectivo en cartera (Ejemplo)', categoria: 'Efectivo Inicial', medio: 'EFECTIVO', monto: 1500.00 }
+      ],
+      whitelist: [
+        { id: 'wl-1', nombre: 'Tío', relacion: 'Préstamos largo plazo', activo: true },
+        { id: 'wl-2', nombre: 'Hermana / Familiar', relacion: 'Encargos Sam\'s Club', activo: true },
+        { id: 'wl-3', nombre: 'Compañero', relacion: 'Compras Mercado Libre', activo: true }
       ]
     };
 
     let state = JSON.parse(JSON.stringify(INITIAL_STATE));
-    let chartCatInstance = null;
-    let chartMetodoInstance = null;
+    let chartPanorama = null;
+    let chartLiquidez = null;
 
-    function loadState() {
-      try {
-        const saved = localStorage.getItem('fintrack_jesus_v1');
-        if (saved) {
-          state = JSON.parse(saved);
-        }
-      } catch (e) {
-        console.warn('Storage restricted, using in-memory state');
-      }
+    function fmt(n) {
+      return '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    function saveState() {
+    function equivMensual(g) {
+      if (!g.activo) return 0;
+      const m = Number(g.monto || 0);
+      if (g.periodicidad === 'Semanal') return m * 4.33;
+      if (g.periodicidad === 'Quincenal') return m * 2;
+      if (g.periodicidad === 'Bimestral') return m / 2;
+      return m;
+    }
+
+    function loadLocal() {
       try {
-        localStorage.setItem('fintrack_jesus_v1', JSON.stringify(state));
+        const raw = localStorage.getItem('finanzas_pro_neon_v2');
+        if (raw) state = JSON.parse(raw);
+      } catch (e) {}
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem('finanzas_pro_neon_v2', JSON.stringify(state));
       } catch (e) {}
       renderAll();
     }
 
-    function showToast(msg) {
-      const banner = document.getElementById('toastBanner');
-      const text = document.getElementById('toastText');
-      text.textContent = msg;
-      banner.classList.remove('hidden');
-      setTimeout(() => banner.classList.add('hidden'), 3200);
+    function switchTab(name) {
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('view-' + name).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('active');
+        b.classList.add('text-slate-300');
+      });
+      const btn = document.getElementById('tab-' + name);
+      btn.classList.add('active');
+      btn.classList.remove('text-slate-300');
+      if (name === 'resumen') renderCharts();
     }
 
-    function fmtMoney(n) {
-      const val = Number(n) || 0;
-      return '$' + val.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    function getCobroPendiente(c) {
+      if (c.clasificacion === 'Propia (Membresía de Tercero)') return 0;
+      return Math.max(Number(c.cobrar || 0) - Number(c.efectivo || 0) - Number(c.transferencia || 0), 0);
     }
 
-    // Calculate days until next payment date based on reference date 2026-11-16
-    function calcDaysToPay(diaPago) {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = now.getMonth();
-      let nextDate = new Date(y, m, diaPago, 23, 59, 59);
-      if (nextDate < now) {
-        nextDate = new Date(y, m + 1, diaPago, 23, 59, 59);
-      }
-      const diffDays = Math.ceil((nextDate - now) / (1000 * 60 * 60 * 24));
-      const dateStr = nextDate.toISOString().slice(0, 10);
-      return { diffDays, dateStr };
+    function getPrestamoPendiente(p) {
+      return Math.max(Number(p.monto || 0) - Number(p.abonoEfectivo || 0) - Number(p.abonoTransf || 0), 0);
     }
 
-    // ==================== RENDER FUNCTIONS ====================
+    function getDeudaPendiente(d) {
+      return Math.max(Number(d.monto || 0) - Number(d.pagadoEfectivo || 0) - Number(d.pagadoTransf || 0), 0);
+    }
+
     function renderAll() {
-      renderDashboard();
-      renderCobrosTable();
+      renderKPIs();
+      renderCobros();
+      renderPrestamos();
       renderTarjetas();
-      renderDeudasTable();
-      renderIngresosTable();
+      renderDeudas();
+      renderFijosYIngresos();
+      renderWhitelist();
+      renderCharts();
     }
 
-    function renderDashboard() {
-      // Compute totals
-      let totalCobrarBruto = 0;
-      let totalAbonadoEfectivo = 0;
-      let totalAbonadoTransf = 0;
-      let countCobrosPendientes = 0;
+    function renderKPIs() {
+      const totCobros = state.cobros.reduce((s, c) => s + getCobroPendiente(c), 0);
+      const totPrestamos = state.prestamos.reduce((s, p) => s + getPrestamoPendiente(p), 0);
+      const totTarjetas = state.tarjetas.reduce((s, t) => s + Number(t.saldoTotal || 0), 0);
+      const totPagoMesTdc = state.tarjetas.reduce((s, t) => s + Number(t.pagoNoIntereses || 0), 0);
+      const totDeudas = state.deudasPagar.reduce((s, d) => s + getDeudaPendiente(d), 0);
+      const totFijosMes = state.gastosFijos.reduce((s, g) => s + equivMensual(g), 0);
 
-      const byPerson = {};
+      const ingEfec = state.ingresos.filter(i => i.medio === 'EFECTIVO').reduce((s, i) => s + Number(i.monto || 0), 0)
+        + state.cobros.reduce((s, c) => s + Number(c.efectivo || 0), 0)
+        + state.prestamos.reduce((s, p) => s + Number(p.abonoEfectivo || 0), 0)
+        - state.deudasPagar.reduce((s, d) => s + Number(d.pagadoEfectivo || 0), 0);
 
-      state.cobros.forEach(item => {
-        if (item.tipo === 'COBRAR' && item.cobrar > 0) {
-          const saldo = Math.max(0, item.cobrar - item.efectivo - item.transferencia);
-          totalCobrarBruto += item.cobrar;
-          totalAbonadoEfectivo += item.efectivo;
-          totalAbonadoTransf += item.transferencia;
-          if (saldo > 0.01) countCobrosPendientes++;
+      const ingBco = state.ingresos.filter(i => i.medio === 'TRANSFERENCIA').reduce((s, i) => s + Number(i.monto || 0), 0)
+        + state.cobros.reduce((s, c) => s + Number(c.transferencia || 0), 0)
+        + state.prestamos.reduce((s, p) => s + Number(p.abonoTransf || 0), 0)
+        - state.deudasPagar.reduce((s, d) => s + Number(d.pagadoTransf || 0), 0);
 
-          if (!byPerson[item.deudor]) {
-            byPerson[item.deudor] = { comprado: 0, abonado: 0, saldo: 0, items: 0 };
-          }
-          byPerson[item.deudor].comprado += item.cobrar;
-          byPerson[item.deudor].abonado += (item.efectivo + item.transferencia);
-          byPerson[item.deudor].saldo += saldo;
-          byPerson[item.deudor].items += 1;
-        }
-      });
+      const totIngresos = state.ingresos.reduce((s, i) => s + Number(i.monto || 0), 0);
+      const flujoLibre = totIngresos - totFijosMes - totPagoMesTdc;
 
-      const saldoPorCobrarNeto = Math.max(0, totalCobrarBruto - totalAbonadoEfectivo - totalAbonadoTransf);
-      document.getElementById('badgeCobros').textContent = countCobrosPendientes;
+      document.getElementById('kpiCobrosCompras').textContent = fmt(totCobros);
+      document.getElementById('kpiPrestamos').textContent = fmt(totPrestamos);
+      document.getElementById('kpiDeudaTarjetas').textContent = fmt(totTarjetas);
+      document.getElementById('kpiPagoMesTarjetas').textContent = 'Pago mes: ' + fmt(totPagoMesTdc);
+      document.getElementById('kpiDeudasPropias').textContent = fmt(totDeudas);
+      document.getElementById('kpiGastosFijos').textContent = fmt(totFijosMes);
+      document.getElementById('kpiLiquidezTotal').textContent = fmt(ingEfec + ingBco);
+      document.getElementById('kpiLiquidezDetalle').textContent = `Efec: ${fmt(ingEfec)} | Bco: ${fmt(ingBco)}`;
 
-      let totalTarjetasCorte = 0;
-      let totalTarjetasGlobal = 0;
-      state.tarjetas.forEach(t => {
-        totalTarjetasCorte += Number(t.pagoNoIntereses || 0);
-        totalTarjetasGlobal += Number(t.saldoTotal || 0);
-      });
+      const flEl = document.getElementById('kpiFlujoLibre');
+      flEl.textContent = fmt(flujoLibre);
+      flEl.className = 'text-2xl font-bold ' + (flujoLibre >= 0 ? 'text-emerald-400' : 'text-rose-400');
 
-      let totalDeudasPagar = 0;
-      let totalPagadoEfectivoDeudas = 0;
-      let totalPagadoTransfDeudas = 0;
-      state.deudasPagar.forEach(d => {
-        const rest = Math.max(0, d.monto - d.pagadoEfectivo - d.pagadoTransf);
-        totalDeudasPagar += rest;
-        totalPagadoEfectivoDeudas += Number(d.pagadoEfectivo || 0);
-        totalPagadoTransfDeudas += Number(d.pagadoTransf || 0);
-      });
-
-      let ingEfectivo = 0;
-      let ingBanco = 0;
-      state.ingresos.forEach(i => {
-        if (i.medio === 'EFECTIVO') ingEfectivo += Number(i.monto || 0);
-        else ingBanco += Number(i.monto || 0);
-      });
-
-      const dispEfectivo = ingEfectivo + totalAbonadoEfectivo - totalPagadoEfectivoDeudas;
-      const dispBanco = ingBanco + totalAbonadoTransf - totalPagadoTransfDeudas;
-      const flujoTotal = dispEfectivo + dispBanco;
-
-      document.getElementById('kpiPorCobrar').textContent = fmtMoney(saldoPorCobrarNeto);
-      document.getElementById('kpiPorCobrarSub').textContent = `Abonado: ${fmtMoney(totalAbonadoEfectivo + totalAbonadoTransf)} de ${fmtMoney(totalCobrarBruto)}`;
-
-      document.getElementById('kpiDeudaTarjetas').textContent = fmtMoney(totalTarjetasGlobal);
-      document.getElementById('kpiDeudaTarjetasSub').textContent = `Exigible este corte: ${fmtMoney(totalTarjetasCorte)}`;
-
-      document.getElementById('kpiDeudasTerceros').textContent = fmtMoney(totalDeudasPagar);
-      document.getElementById('kpiDeudasTercerosSub').textContent = `${state.deudasPagar.length} registro(s) activo(s)`;
-
-      document.getElementById('kpiFlujoDisponible').textContent = fmtMoney(flujoTotal);
-      document.getElementById('kpiFlujoSub').textContent = `Efectivo: ${fmtMoney(dispEfectivo)} | Banco: ${fmtMoney(dispBanco)}`;
-
-      // Render Debtors Summary List
-      const debtorsEl = document.getElementById('debtorsSummaryList');
-      debtorsEl.innerHTML = '';
-      Object.keys(byPerson).forEach(person => {
-        const p = byPerson[person];
-        const pct = p.comprado > 0 ? Math.min(100, Math.round((p.abonado / p.comprado) * 100)) : 0;
-        const div = document.createElement('div');
-        div.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-2';
-        div.innerHTML = `
-          <div class="flex items-center justify-between">
+      // Alertas de tarjetas
+      const hoy = new Date().getDate();
+      const alertasHtml = state.tarjetas.map(t => {
+        let diffPago = t.diaPago - hoy;
+        if (diffPago < 0) diffPago += 30;
+        let badge = 'bg-emerald-900/60 text-emerald-300';
+        let msg = `Pago en ${diffPago} días (día ${t.diaPago})`;
+        if (diffPago <= 3) { badge = 'bg-rose-900/70 text-rose-300'; msg = `¡Urgente! Pagar en ${diffPago} días (día ${t.diaPago})`; }
+        else if (diffPago <= 7) { badge = 'bg-amber-900/70 text-amber-300'; msg = `Próximo pago en ${diffPago} días (día ${t.diaPago})`; }
+        return `
+          <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800 flex items-center justify-between gap-2">
             <div>
-              <span class="text-xs font-bold text-white">${person}</span>
-              <span class="ml-2 text-[11px] text-slate-400">(${p.items} compras registradas)</span>
+              <p class="font-semibold text-white">${t.nombre}</p>
+              <p class="text-slate-400">Corte día ${t.diaCorte} • Pago no int.: ${fmt(t.pagoNoIntereses)}</p>
             </div>
-            <span class="text-sm font-bold ${p.saldo > 0 ? 'text-amber-400' : 'text-emerald-400'}">${fmtMoney(p.saldo)} pendiente</span>
-          </div>
-          <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-            <div class="bg-emerald-500 h-full transition-all" style="width: ${pct}%"></div>
-          </div>
-          <div class="flex items-center justify-between text-[11px] text-slate-400">
-            <span>Total comprado: ${fmtMoney(p.comprado)}</span>
-            <span>Abonado: ${fmtMoney(p.abonado)} (${pct}%)</span>
-          </div>
-        `;
-        debtorsEl.appendChild(div);
-      });
-
-      // Render Cards Semaphore
-      const cardsSemEl = document.getElementById('cardsSemaphoreList');
-      cardsSemEl.innerHTML = '';
-      state.tarjetas.forEach(card => {
-        const { diffDays, dateStr } = calcDaysToPay(card.diaPago);
-        let badgeClass = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30';
-        let statusLabel = `En ${diffDays} días (${dateStr})`;
-        if (diffDays <= 5) {
-          badgeClass = 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse';
-          statusLabel = `¡URGENTE! Vence en ${diffDays} días (${dateStr})`;
-        } else if (diffDays <= 10) {
-          badgeClass = 'bg-amber-500/20 text-amber-300 border-amber-500/40';
-          statusLabel = `Próximo pago en ${diffDays} días (${dateStr})`;
-        }
-
-        const row = document.createElement('div');
-        row.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
-        row.innerHTML = `
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold text-white">${card.nombre}</span>
-              <span class="text-[10px] px-2 py-0.5 rounded-full border ${badgeClass}">${statusLabel}</span>
-            </div>
-            <p class="text-[11px] text-slate-400 mt-1">Día de Corte: <strong>${card.diaCorte}</strong> • Día Límite de Pago: <strong>${card.diaPago}</strong></p>
-          </div>
-          <div class="text-left sm:text-right">
-            <span class="text-[11px] text-slate-400 block">Pago para no generar intereses</span>
-            <span class="text-sm font-bold text-rose-400">${fmtMoney(card.pagoNoIntereses)}</span>
-          </div>
-        `;
-        cardsSemEl.appendChild(row);
-      });
-
-      renderCharts(saldoPorCobrarNeto, totalAbonadoEfectivo, totalAbonadoTransf, totalTarjetasGlobal, totalDeudasPagar, dispEfectivo, dispBanco);
+            <span class="px-2 py-1 rounded text-[11px] font-medium ${badge}">${msg}</span>
+          </div>`;
+      }).join('');
+      document.getElementById('alertasTarjetasList').innerHTML = alertasHtml || '<p class="text-slate-500">Sin tarjetas configuradas.</p>';
     }
 
-    function renderCharts(porCobrar, abonoEfec, abonoTransf, deudaTC, deudaOtros, dispEfec, dispBanco) {
-      // Calculate category breakdown from state.cobros
-      let sumFamiliar = 0;
-      let sumConciertos = 0;
-      let sumAliMascotas = 0;
-      let sumPropio = 0;
+    function renderCharts() {
+      const ctx1 = document.getElementById('chartPanorama');
+      const ctx2 = document.getElementById('chartLiquidez');
+      if (!ctx1 || !ctx2 || typeof Chart === 'undefined') return;
 
-      state.cobros.forEach(c => {
-        if (c.deudor.indexOf('Hermana') !== -1) sumFamiliar += c.cobrar;
-        else if (c.deudor.indexOf('Concierto') !== -1) sumConciertos += c.cobrar;
-        else if (c.tipo === 'COBRAR') sumAliMascotas += c.cobrar;
-        else sumPropio += c.total;
-      });
+      const totCobros = state.cobros.reduce((s, c) => s + getCobroPendiente(c), 0);
+      const totPrestamos = state.prestamos.reduce((s, p) => s + getPrestamoPendiente(p), 0);
+      const totTarjetas = state.tarjetas.reduce((s, t) => s + Number(t.saldoTotal || 0), 0);
+      const totDeudas = state.deudasPagar.reduce((s, d) => s + getDeudaPendiente(d), 0);
+      const totFijos = state.gastosFijos.reduce((s, g) => s + equivMensual(g), 0);
 
-      const ctx1 = document.getElementById('chartComprasCategoria').getContext('2d');
-      if (chartCatInstance) chartCatInstance.destroy();
-      chartCatInstance = new Chart(ctx1, {
-        type: 'doughnut',
-        data: {
-          labels: [
-            'Encargos Familiar (Sam\'s Club)',
-            'Boletos Conciertos (Por Cobrar/Compartido)',
-            'Otros Encargos (AliExpress / Mascotas)',
-            'Compras Propias (S26 Ultra, Megacable, etc.)'
-          ],
-          datasets: [{
-            data: [sumFamiliar, sumConciertos, sumAliMascotas, sumPropio],
-            backgroundColor: ['#f59e0b', '#38bdf8', '#a855f7', '#334155'],
-            borderColor: '#0f172a',
-            borderWidth: 2
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { position: 'bottom', labels: { color: '#cbd5e1', font: { size: 11 } } }
-          }
-        }
-      });
-
-      const ctx2 = document.getElementById('chartBalanceMetodo').getContext('2d');
-      if (chartMetodoInstance) chartMetodoInstance.destroy();
-      chartMetodoInstance = new Chart(ctx2, {
+      if (chartPanorama) chartPanorama.destroy();
+      chartPanorama = new Chart(ctx1, {
         type: 'bar',
         data: {
-          labels: ['Por Cobrar a Otros', 'Deuda Tarjetas', 'Deudas a Otros', 'Efectivo en Mano', 'Saldo en Banco'],
+          labels: ['Cobros Compras', 'Préstamos', 'Tarjetas', 'Deudas Debo', 'Fijos/Mes'],
           datasets: [{
-            label: 'Monto ($ MXN)',
-            data: [porCobrar, deudaTC, deudaOtros, dispEfec, dispBanco],
-            backgroundColor: ['#f59e0b', '#f43f5e', '#a855f7', '#10b981', '#3b82f6'],
+            data: [totCobros, totPrestamos, totTarjetas, totDeudas, totFijos],
+            backgroundColor: ['#f59e0b', '#fb923c', '#f43f5e', '#ec4899', '#38bdf8'],
             borderRadius: 6
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
           scales: {
             y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
-            x: { ticks: { color: '#cbd5e1', font: { size: 10 } }, grid: { display: false } }
-          },
-          plugins: {
-            legend: { display: false }
+            x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } }
           }
+        }
+      });
+
+      const efec = state.ingresos.filter(i => i.medio === 'EFECTIVO').reduce((s, i) => s + Number(i.monto || 0), 0)
+        + state.cobros.reduce((s, c) => s + Number(c.efectivo || 0), 0)
+        + state.prestamos.reduce((s, p) => s + Number(p.abonoEfectivo || 0), 0);
+      const bco = state.ingresos.filter(i => i.medio === 'TRANSFERENCIA').reduce((s, i) => s + Number(i.monto || 0), 0)
+        + state.cobros.reduce((s, c) => s + Number(c.transferencia || 0), 0)
+        + state.prestamos.reduce((s, p) => s + Number(p.abonoTransf || 0), 0);
+
+      if (chartLiquidez) chartLiquidez.destroy();
+      chartLiquidez = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: ['Efectivo', 'Banco / Transferencia'],
+          datasets: [{ data: [Math.max(efec, 0), Math.max(bco, 0)], backgroundColor: ['#10b981', '#3b82f6'], borderWidth: 0 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', font: { size: 11 } } } }
         }
       });
     }
 
-    function renderCobrosTable() {
-      const tbody = document.getElementById('tbodyCobros');
-      const fDeudor = document.getElementById('filterDeudor').value;
-      const fTipo = document.getElementById('filterTipoCobro').value;
-      const fEstado = document.getElementById('filterEstadoCobro').value;
-      const q = (document.getElementById('searchCobros').value || '').toLowerCase();
-
-      tbody.innerHTML = '';
-
-      state.cobros.forEach(item => {
-        const saldo = Math.max(0, item.cobrar - item.efectivo - item.transferencia);
-        let estado = 'NO_APLICA';
-        if (item.tipo === 'COBRAR' && item.cobrar > 0) {
-          if (saldo <= 0.01) estado = 'LIQUIDADO';
-          else if (item.efectivo + item.transferencia > 0) estado = 'PARCIAL';
-          else estado = 'PENDIENTE';
-        }
-
-        if (fDeudor !== 'ALL' && item.deudor !== fDeudor) return;
-        if (fTipo !== 'ALL' && item.tipo !== fTipo) return;
-        if (fEstado !== 'ALL' && estado !== fEstado) return;
-        if (q && !(item.articulos.toLowerCase().includes(q) || item.comercio.toLowerCase().includes(q) || item.id.toLowerCase().includes(q) || item.deudor.toLowerCase().includes(q))) return;
-
-        let badgeHtml = '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px]">Gasto Propio</span>';
-        if (estado === 'PENDIENTE') badgeHtml = '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-semibold">Pendiente</span>';
-        else if (estado === 'PARCIAL') badgeHtml = '<span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[10px] font-semibold">Abono Parcial</span>';
-        else if (estado === 'LIQUIDADO') badgeHtml = '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-semibold">Liquidado ✓</span>';
-
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-900/60 transition';
-        tr.innerHTML = `
-          <td class="py-2.5 px-3 whitespace-nowrap">
-            <div class="font-semibold text-slate-200">${item.fecha}</div>
-            <a href="${item.url}" target="_blank" rel="noopener" class="text-[10px] text-blue-400 hover:underline font-mono">${item.id} ↗</a>
-          </td>
-          <td class="py-2.5 px-3">
-            <div class="font-semibold text-white">${item.comercio}</div>
-            <div class="text-[11px] text-slate-300">${item.articulos}</div>
-            ${item.nota ? `<div class="text-[10px] text-slate-400 italic mt-0.5">${item.nota}</div>` : ''}
-          </td>
-          <td class="py-2.5 px-3">
-            <div class="font-medium text-slate-200">${item.deudor}</div>
-            <div class="mt-1">${badgeHtml}</div>
-          </td>
-          <td class="py-2.5 px-3 text-slate-300 whitespace-nowrap">${item.tarjeta}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-slate-300">${fmtMoney(item.total)}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-semibold text-amber-300">${fmtMoney(item.cobrar)}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-emerald-400">${fmtMoney(item.efectivo)}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-cyan-400">${fmtMoney(item.transferencia)}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-bold ${saldo > 0 ? 'text-rose-400' : 'text-slate-500'}">${fmtMoney(saldo)}</td>
-          <td class="py-2.5 px-3 text-center whitespace-nowrap">
-            <div class="flex items-center justify-center gap-1">
-              <button data-action="abono-cobro" data-id="${item.id}" class="px-2 py-1 rounded bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-medium transition" title="Registrar abono en efectivo o transferencia">
-                + Abono
-              </button>
-              <button data-action="toggle-propio" data-id="${item.id}" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] border border-slate-700 transition" title="Alternar entre 100% Por Cobrar / 50% Mitad / Gasto Propio">
-                ⇄ %
-              </button>
-            </div>
-          </td>
-        `;
-        tbody.appendChild(tr);
+    function renderCobros() {
+      const q = (document.getElementById('filtroCobroTexto')?.value || '').toLowerCase();
+      const cls = document.getElementById('filtroCobroClasif')?.value || 'TODAS';
+      const rows = state.cobros.filter(c => {
+        const matchText = !q || `${c.comercio} ${c.articulos} ${c.deudor}`.toLowerCase().includes(q);
+        const matchCls = cls === 'TODAS' || c.clasificacion === cls;
+        return matchText && matchCls;
       });
+      document.getElementById('tbodyCobros').innerHTML = rows.map(c => {
+        const abonado = Number(c.efectivo || 0) + Number(c.transferencia || 0);
+        const pend = getCobroPendiente(c);
+        const esPropia = c.clasificacion === 'Propia (Membresía de Tercero)';
+        const badgeCls = esPropia ? 'bg-sky-900/60 text-sky-300' : (pend <= 0.01 ? 'bg-emerald-900/60 text-emerald-300' : 'bg-amber-900/60 text-amber-300');
+        return `
+          <tr class="hover:bg-slate-900/50">
+            <td class="p-3 whitespace-nowrap text-slate-400">${c.fecha}</td>
+            <td class="p-3"><div class="font-medium text-white">${c.comercio}</div><div class="text-slate-400 text-[11px]">${c.articulos}</div></td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded text-[11px] ${badgeCls}">${c.clasificacion}</span></td>
+            <td class="p-3 text-slate-200">${c.deudor}</td>
+            <td class="p-3 text-right text-slate-300">${fmt(c.total)}</td>
+            <td class="p-3 text-right text-slate-200">${esPropia ? '$0.00' : fmt(c.cobrar)}</td>
+            <td class="p-3 text-right text-emerald-400">${fmt(abonado)}</td>
+            <td class="p-3 text-right font-semibold ${pend > 0 ? 'text-amber-400' : 'text-emerald-400'}">${fmt(pend)}</td>
+            <td class="p-3 text-center whitespace-nowrap space-x-1">
+              ${!esPropia && pend > 0 ? `<button onclick="abonarCobro('${c.id}','EFECTIVO')" class="px-2 py-1 rounded bg-emerald-800/70 hover:bg-emerald-700 text-emerald-200">+Efec</button>
+              <button onclick="abonarCobro('${c.id}','TRANSFERENCIA')" class="px-2 py-1 rounded bg-blue-800/70 hover:bg-blue-700 text-blue-200">+Transf</button>` : ''}
+              <button onclick="deleteItem('cobros','${c.id}')" class="px-2 py-1 rounded bg-slate-800 hover:bg-rose-900 text-slate-400 hover:text-rose-200">✕</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderPrestamos() {
+      const porPersona = {};
+      state.prestamos.forEach(p => {
+        const k = p.persona || 'Sin Nombre';
+        if (!porPersona[k]) porPersona[k] = { prestado: 0, abonado: 0, pendiente: 0, count: 0 };
+        porPersona[k].prestado += Number(p.monto || 0);
+        porPersona[k].abonado += Number(p.abonoEfectivo || 0) + Number(p.abonoTransf || 0);
+        porPersona[k].pendiente += getPrestamoPendiente(p);
+        porPersona[k].count += 1;
+      });
+      document.getElementById('resumenPrestamosPersona').innerHTML = Object.entries(porPersona).map(([persona, v]) => `
+        <div class="card p-3 border-l-4 border-l-orange-500">
+          <div class="flex justify-between items-center">
+            <span class="font-bold text-white text-sm">${persona}</span>
+            <span class="text-[11px] text-slate-400">${v.count} entregas</span>
+          </div>
+          <p class="text-lg font-bold text-orange-400 mt-1">${fmt(v.pendiente)} pendiente</p>
+          <p class="text-[11px] text-slate-400">Prestado: ${fmt(v.prestado)} | Abonado: ${fmt(v.abonado)}</p>
+        </div>`).join('');
+
+      document.getElementById('tbodyPrestamos').innerHTML = state.prestamos.map(p => {
+        const abonado = Number(p.abonoEfectivo || 0) + Number(p.abonoTransf || 0);
+        const pend = getPrestamoPendiente(p);
+        return `
+          <tr class="hover:bg-slate-900/50">
+            <td class="p-3 whitespace-nowrap text-slate-400">${p.fecha}</td>
+            <td class="p-3 font-medium text-white">${p.persona}</td>
+            <td class="p-3 text-slate-300">${p.razon}</td>
+            <td class="p-3 text-slate-400">${p.medioEntrega}</td>
+            <td class="p-3 text-right text-slate-200">${fmt(p.monto)}</td>
+            <td class="p-3 text-right text-emerald-400">${fmt(abonado)}</td>
+            <td class="p-3 text-right font-semibold ${pend > 0 ? 'text-orange-400' : 'text-emerald-400'}">${fmt(pend)}</td>
+            <td class="p-3 text-center whitespace-nowrap space-x-1">
+              ${pend > 0 ? `<button onclick="abonarPrestamo('${p.id}','EFECTIVO')" class="px-2 py-1 rounded bg-emerald-800/70 hover:bg-emerald-700 text-emerald-200">+Efec</button>
+              <button onclick="abonarPrestamo('${p.id}','TRANSFERENCIA')" class="px-2 py-1 rounded bg-blue-800/70 hover:bg-blue-700 text-blue-200">+Transf</button>` : ''}
+              <button onclick="deleteItem('prestamos','${p.id}')" class="px-2 py-1 rounded bg-slate-800 hover:bg-rose-900 text-slate-400 hover:text-rose-200">✕</button>
+            </td>
+          </tr>`;
+      }).join('');
     }
 
     function renderTarjetas() {
-      const grid = document.getElementById('cardsGridContainer');
-      const selectFilter = document.getElementById('filterCardMsi');
-      const currentVal = selectFilter.value;
-      grid.innerHTML = '';
-      selectFilter.innerHTML = '<option value="ALL">Todas las tarjetas</option>';
+      document.getElementById('gridTarjetas').innerHTML = state.tarjetas.map(t => {
+        const pct = t.limite > 0 ? Math.min(Math.round((t.saldoTotal / t.limite) * 100), 100) : 0;
+        return `
+          <div class="card p-4 space-y-2">
+            <div class="flex justify-between items-start">
+              <div>
+                <h4 class="font-bold text-white text-sm">${t.nombre}</h4>
+                <p class="text-[11px] text-slate-400">${t.banco} • Corte día ${t.diaCorte} • Límite pago día ${t.diaPago}</p>
+              </div>
+              <button onclick="deleteItem('tarjetas','${t.id}')" class="text-slate-500 hover:text-rose-400 text-xs">✕</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1 text-xs">
+              <div><span class="text-slate-400 block">Saldo Total</span><strong class="text-rose-400 text-sm">${fmt(t.saldoTotal)}</strong></div>
+              <div><span class="text-slate-400 block">Pago No Intereses</span><strong class="text-amber-400 text-sm">${fmt(t.pagoNoIntereses)}</strong></div>
+            </div>
+            <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+              <div class="bg-blue-500 h-full" style="width:${pct}%"></div>
+            </div>
+            <p class="text-[11px] text-slate-400">Uso: ${pct}% de ${fmt(t.limite)}</p>
+          </div>`;
+      }).join('');
 
-      state.tarjetas.forEach(card => {
-        const opt = document.createElement('option');
-        opt.value = card.nombre.split(' (')[0];
-        opt.textContent = card.nombre;
-        selectFilter.appendChild(opt);
-
-        const { diffDays, dateStr } = calcDaysToPay(card.diaPago);
-        const pctUsed = card.limite > 0 ? Math.min(100, Math.round((card.saldoTotal / card.limite) * 100)) : 0;
-
-        const cardEl = document.createElement('div');
-        cardEl.className = 'bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between space-y-4';
-        cardEl.innerHTML = `
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-blue-400 uppercase tracking-wider">${card.banco}</span>
-              <span class="text-xs font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300">*${card.terminacion}</span>
-            </div>
-            <h4 class="text-sm font-bold text-white">${card.nombre}</h4>
-            <p class="text-[11px] text-slate-400">${card.nota || ''}</p>
-          </div>
-
-          <div class="space-y-2 pt-2 border-t border-slate-900">
-            <div class="flex justify-between text-xs">
-              <span class="text-slate-400">Pago para no generar intereses:</span>
-              <span class="font-bold text-rose-400">${fmtMoney(card.pagoNoIntereses)}</span>
-            </div>
-            <div class="flex justify-between text-xs">
-              <span class="text-slate-400">Deuda Total (con MSI):</span>
-              <span class="font-semibold text-white">${fmtMoney(card.saldoTotal)}</span>
-            </div>
-            <div class="w-full bg-slate-900 h-2 rounded-full overflow-hidden">
-              <div class="bg-blue-500 h-full" style="width: ${pctUsed}%"></div>
-            </div>
-            <div class="flex justify-between text-[11px] text-slate-400">
-              <span>Límite: ${fmtMoney(card.limite)} (${pctUsed}%)</span>
-              <span>Próximo límite: <strong class="text-amber-300">${dateStr} (${diffDays}d)</strong></span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-900 text-xs">
-            <div>
-              <label class="text-[10px] text-slate-400 block">Día de Corte (1-31)</label>
-              <input type="number" min="1" max="31" value="${card.diaCorte}" data-card-id="${card.id}" data-field="diaCorte" class="card-inline-input w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-xs text-white mt-0.5" />
-            </div>
-            <div>
-              <label class="text-[10px] text-slate-400 block">Día Límite Pago (1-31)</label>
-              <input type="number" min="1" max="31" value="${card.diaPago}" data-card-id="${card.id}" data-field="diaPago" class="card-inline-input w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-xs text-white mt-0.5" />
-            </div>
-          </div>
-        `;
-        grid.appendChild(cardEl);
-      });
-
-      selectFilter.value = currentVal || 'ALL';
-      renderMsiTable();
+      document.getElementById('tbodyMsi').innerHTML = state.msiCargos.map(m => `
+        <tr class="hover:bg-slate-900/50">
+          <td class="p-3 text-slate-300">${m.tarjeta}</td>
+          <td class="p-3 font-medium text-white">${m.concepto}</td>
+          <td class="p-3 text-slate-400">${m.tipo}</td>
+          <td class="p-3 text-slate-300">${m.propietario}</td>
+          <td class="p-3 text-slate-300">${m.plazo}</td>
+          <td class="p-3 text-right text-amber-400">${fmt(m.pagoMes)}</td>
+          <td class="p-3 text-right text-rose-400">${fmt(m.restante)}</td>
+          <td class="p-3 text-center"><button onclick="deleteItem('msiCargos','${m.id}')" class="px-2 py-1 rounded bg-slate-800 text-slate-400 hover:text-rose-300">✕</button></td>
+        </tr>`).join('');
     }
 
-    function renderMsiTable() {
-      const tbody = document.getElementById('tbodyMsiCargos');
-      const filterVal = document.getElementById('filterCardMsi').value;
-      tbody.innerHTML = '';
+    function renderDeudas() {
+      document.getElementById('tbodyDeudas').innerHTML = state.deudasPagar.map(d => {
+        const pagado = Number(d.pagadoEfectivo || 0) + Number(d.pagadoTransf || 0);
+        const pend = getDeudaPendiente(d);
+        return `
+          <tr class="hover:bg-slate-900/50">
+            <td class="p-3 text-slate-400">${d.fecha}</td>
+            <td class="p-3 font-medium text-white">${d.acreedor}</td>
+            <td class="p-3 text-slate-300">${d.motivo}</td>
+            <td class="p-3 text-right text-slate-200">${fmt(d.monto)}</td>
+            <td class="p-3 text-right text-emerald-400">${fmt(pagado)}</td>
+            <td class="p-3 text-right font-semibold text-pink-400">${fmt(pend)}</td>
+            <td class="p-3 text-center whitespace-nowrap space-x-1">
+              ${pend > 0 ? `<button onclick="pagarDeuda('${d.id}','EFECTIVO')" class="px-2 py-1 rounded bg-emerald-800/70 text-emerald-200">-Efec</button>
+              <button onclick="pagarDeuda('${d.id}','TRANSFERENCIA')" class="px-2 py-1 rounded bg-blue-800/70 text-blue-200">-Transf</button>` : ''}
+              <button onclick="deleteItem('deudasPagar','${d.id}')" class="px-2 py-1 rounded bg-slate-800 text-slate-400">✕</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
 
-      state.msiCargos.forEach(m => {
-        if (filterVal !== 'ALL' && !m.tarjeta.includes(filterVal)) return;
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-900/60 transition';
-        tr.innerHTML = `
-          <td class="py-2.5 px-3 font-medium text-blue-300">${m.tarjeta}</td>
-          <td class="py-2.5 px-3 text-white font-medium">${m.concepto}</td>
-          <td class="py-2.5 px-3 text-slate-300">${m.tipo}</td>
-          <td class="py-2.5 px-3 text-slate-300">${m.propietario}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-slate-300">${fmtMoney(m.total)}</td>
-          <td class="py-2.5 px-3 text-center font-mono text-amber-300">${m.plazo}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-bold text-rose-400">${fmtMoney(m.pagoMes)}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-slate-300">${fmtMoney(m.restante)}</td>
-          <td class="py-2.5 px-3 text-center">
-            <button data-action="delete-msi" data-id="${m.id}" class="text-slate-500 hover:text-rose-400 text-xs">Eliminar</button>
+    function renderFijosYIngresos() {
+      document.getElementById('tbodyFijos').innerHTML = state.gastosFijos.map(g => `
+        <tr class="hover:bg-slate-900/50">
+          <td class="p-3 font-medium text-white">${g.concepto}</td>
+          <td class="p-3 text-slate-300">${g.categoria}</td>
+          <td class="p-3 text-slate-300">${g.periodicidad}</td>
+          <td class="p-3 text-slate-400">${g.medioPago}</td>
+          <td class="p-3 text-right text-slate-200">${fmt(g.monto)}</td>
+          <td class="p-3 text-right font-semibold text-sky-400">${fmt(equivMensual(g))}</td>
+          <td class="p-3 text-center space-x-1">
+            <button onclick="toggleFijo('${g.id}')" class="px-2 py-1 rounded text-[11px] ${g.activo ? 'bg-emerald-900/70 text-emerald-300' : 'bg-slate-800 text-slate-400'}">${g.activo ? 'Activo' : 'Pausado'}</button>
+            <button onclick="deleteItem('gastosFijos','${g.id}')" class="px-2 py-1 rounded bg-slate-800 text-slate-400">✕</button>
           </td>
-        `;
-        tbody.appendChild(tr);
-      });
+        </tr>`).join('');
+
+      document.getElementById('tbodyIngresos').innerHTML = state.ingresos.map(i => `
+        <tr class="hover:bg-slate-900/50">
+          <td class="p-3 text-slate-400">${i.fecha}</td>
+          <td class="p-3 font-medium text-white">${i.concepto}</td>
+          <td class="p-3 text-slate-300">${i.categoria}</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded text-[11px] ${i.medio === 'EFECTIVO' ? 'bg-emerald-900/60 text-emerald-300' : 'bg-blue-900/60 text-blue-300'}">${i.medio}</span></td>
+          <td class="p-3 text-right font-semibold text-emerald-400">${fmt(i.monto)}</td>
+          <td class="p-3 text-center"><button onclick="deleteItem('ingresos','${i.id}')" class="px-2 py-1 rounded bg-slate-800 text-slate-400">✕</button></td>
+        </tr>`).join('');
     }
 
-    function renderDeudasTable() {
-      const tbody = document.getElementById('tbodyDeudasPagar');
-      tbody.innerHTML = '';
-
-      state.deudasPagar.forEach(d => {
-        const saldo = Math.max(0, d.monto - d.pagadoEfectivo - d.pagadoTransf);
-        const statusBadge = saldo <= 0.01
-          ? '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-semibold">Liquidado</span>'
-          : '<span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-semibold">Por Pagar</span>';
-
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-900/60 transition';
-        tr.innerHTML = `
-          <td class="py-2.5 px-3 text-slate-300">${d.fecha}</td>
-          <td class="py-2.5 px-3 font-bold text-white">${d.acreedor}</td>
-          <td class="py-2.5 px-3 text-slate-300">${d.motivo}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-slate-200">${fmtMoney(d.monto)}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-emerald-400">${fmtMoney(d.pagadoEfectivo)}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-cyan-400">${fmtMoney(d.pagadoTransf)}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-bold text-purple-400">${fmtMoney(saldo)}</td>
-          <td class="py-2.5 px-3 text-center">${statusBadge}</td>
-          <td class="py-2.5 px-3 text-center whitespace-nowrap">
-            <button data-action="abono-deuda" data-id="${d.id}" class="px-2.5 py-1 rounded bg-purple-600 hover:bg-purple-500 text-white text-[11px] font-medium transition">
-              + Registrar Pago
-            </button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
+    function renderWhitelist() {
+      document.getElementById('whitelistContainer').innerHTML = state.whitelist.map(w => `
+        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800 flex items-center justify-between">
+          <div>
+            <span class="font-semibold text-white">${w.nombre}</span>
+            <span class="text-slate-400 ml-2">(${w.relacion || 'Autorizado'})</span>
+          </div>
+          <button onclick="deleteItem('whitelist','${w.id}')" class="text-slate-500 hover:text-rose-400">Quitar</button>
+        </div>`).join('');
     }
 
-    function renderIngresosTable() {
-      const tbody = document.getElementById('tbodyIngresos');
-      tbody.innerHTML = '';
-
-      let sumEfec = 0;
-      let sumBanco = 0;
-      state.cobros.forEach(c => {
-        sumEfec += Number(c.efectivo || 0);
-        sumBanco += Number(c.transferencia || 0);
-      });
-      state.ingresos.forEach(i => {
-        if (i.medio === 'EFECTIVO') sumEfec += Number(i.monto || 0);
-        else sumBanco += Number(i.monto || 0);
-      });
-
-      let compromisos = 0;
-      state.tarjetas.forEach(t => compromisos += Number(t.pagoNoIntereses || 0));
-
-      document.getElementById('flujoEfectivoTotal').textContent = fmtMoney(sumEfec);
-      document.getElementById('flujoBancoTotal').textContent = fmtMoney(sumBanco);
-      document.getElementById('flujoCompromisosMes').textContent = fmtMoney(compromisos);
-
-      state.ingresos.forEach(i => {
-        const badge = i.medio === 'EFECTIVO'
-          ? '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px]">💵 Efectivo</span>'
-          : '<span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 text-[10px]">📲 Transferencia / Banco</span>';
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-900/60 transition';
-        tr.innerHTML = `
-          <td class="py-2.5 px-3 text-slate-300">${i.fecha}</td>
-          <td class="py-2.5 px-3 font-medium text-white">${i.concepto}</td>
-          <td class="py-2.5 px-3 text-slate-300">${i.categoria}</td>
-          <td class="py-2.5 px-3">${badge}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-400">${fmtMoney(i.monto)}</td>
-          <td class="py-2.5 px-3 text-center">
-            <button data-action="delete-ingreso" data-id="${i.id}" class="text-slate-500 hover:text-rose-400 text-xs">Eliminar</button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
+    // ==================== ACCIONES RÁPIDAS (SIN DIÁLOGOS NATIVOS) ====================
+    function showToast(msg) {
+      const el = document.getElementById('toastBox');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3000);
     }
 
-    // ==================== INTERACTIVE HANDLERS ====================
-    function switchTab(tabId) {
-      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
-      document.getElementById('view-' + tabId).classList.remove('hidden');
-
-      document.querySelectorAll('.nav-tab').forEach(btn => {
-        if (btn.dataset.tab === tabId) {
-          btn.className = 'nav-tab px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-blue-500 text-blue-400 whitespace-nowrap transition';
-        } else {
-          btn.className = 'nav-tab px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition';
-        }
-      });
+    function openMontoModal(titulo, label, onConfirm) {
+      openModal(titulo, `
+        <label class="block text-slate-400">${label}</label>
+        <input id="q_monto" type="number" step="0.01" placeholder="Ej. 500.00" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <button id="q_btn" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Aplicar</button>
+      `);
+      document.getElementById('q_btn').onclick = () => {
+        const m = parseFloat(document.getElementById('q_monto').value || '0');
+        if (m > 0) { onConfirm(m); closeModal(); saveLocal(); showToast('Movimiento aplicado.'); }
+      };
     }
 
-    function openAbonoModal(id, mode) {
-      document.getElementById('modalAbonoTargetId').value = id;
-      document.getElementById('modalAbonoMode').value = mode;
-      document.getElementById('modalAbonoNota').value = '';
-
-      if (mode === 'COBRO') {
-        const item = state.cobros.find(c => c.id === id);
+    function abonarCobro(id, medio) {
+      openMontoModal('Registrar Abono de Compra', `Monto recibido en ${medio} (MXN):`, m => {
+        const item = state.cobros.find(x => x.id === id);
         if (!item) return;
-        const pendiente = Math.max(0, item.cobrar - item.efectivo - item.transferencia);
-        document.getElementById('modalAbonoTitle').textContent = `Registrar Abono de ${item.deudor}`;
-        document.getElementById('modalAbonoSubtitle').textContent = `${item.comercio} — ${item.articulos} (Pendiente: ${fmtMoney(pendiente)})`;
-        document.getElementById('modalAbonoMonto').value = pendiente > 0 ? pendiente.toFixed(2) : item.total.toFixed(2);
-      } else {
-        const deuda = state.deudasPagar.find(d => d.id === id);
-        if (!deuda) return;
-        const pendiente = Math.max(0, deuda.monto - deuda.pagadoEfectivo - deuda.pagadoTransf);
-        document.getElementById('modalAbonoTitle').textContent = `Registrar Pago a ${deuda.acreedor}`;
-        document.getElementById('modalAbonoSubtitle').textContent = `${deuda.motivo} (Pendiente: ${fmtMoney(pendiente)})`;
-        document.getElementById('modalAbonoMonto').value = pendiente.toFixed(2);
-      }
-
-      document.getElementById('modalAbono').classList.remove('hidden');
+        if (medio === 'EFECTIVO') item.efectivo = Number(item.efectivo || 0) + m;
+        else item.transferencia = Number(item.transferencia || 0) + m;
+      });
     }
 
-    function openGenericModal(type) {
-      const modal = document.getElementById('modalGenericForm');
-      const title = document.getElementById('genericModalTitle');
-      const body = document.getElementById('genericModalBody');
-      document.getElementById('genericModalType').value = type;
+    function abonarPrestamo(id, medio) {
+      openMontoModal('Registrar Abono a Préstamo', `Monto recibido en ${medio} (MXN):`, m => {
+        const item = state.prestamos.find(x => x.id === id);
+        if (!item) return;
+        if (medio === 'EFECTIVO') item.abonoEfectivo = Number(item.abonoEfectivo || 0) + m;
+        else item.abonoTransf = Number(item.abonoTransf || 0) + m;
+      });
+    }
 
+    function pagarDeuda(id, medio) {
+      openMontoModal('Registrar Pago de Deuda', `Monto pagado en ${medio} (MXN):`, m => {
+        const item = state.deudasPagar.find(x => x.id === id);
+        if (!item) return;
+        if (medio === 'EFECTIVO') item.pagadoEfectivo = Number(item.pagadoEfectivo || 0) + m;
+        else item.pagadoTransf = Number(item.pagadoTransf || 0) + m;
+      });
+    }
+
+    function toggleFijo(id) {
+      const g = state.gastosFijos.find(x => x.id === id);
+      if (g) { g.activo = !g.activo; saveLocal(); }
+    }
+
+    function deleteItem(col, id) {
+      state[col] = state[col].filter(x => x.id !== id);
+      saveLocal();
+      showToast('Registro eliminado.');
+    }
+
+    function addWhitelistPrompt() {
+      openModal('Autorizar Contacto en Lista Blanca', `
+        <input id="wl_nom" type="text" placeholder="Nombre del contacto (ej. Tío, Hermana)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <input id="wl_rel" type="text" placeholder="Relación o motivo (ej. Préstamos / Sam's)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <button onclick="saveWhitelist()" class="w-full py-2 rounded-lg bg-blue-600 text-white font-semibold">Agregar a Lista Blanca</button>
+      `);
+    }
+    function saveWhitelist() {
+      const nom = (document.getElementById('wl_nom').value || '').trim();
+      const rel = (document.getElementById('wl_rel').value || '').trim();
+      if (!nom) return;
+      state.whitelist.push({ id: 'wl-' + Date.now(), nombre: nom, relacion: rel, activo: true });
+      closeModal(); saveLocal(); showToast('Contacto autorizado.');
+    }
+
+    // ==================== MODALES DE ALTA ====================
+    function openModal(title, html) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = html;
+      document.getElementById('modalOverlay').classList.remove('hidden');
+    }
+    function closeModal() { document.getElementById('modalOverlay').classList.add('hidden'); }
+
+    function openModalCobro() {
       const today = new Date().toISOString().slice(0, 10);
+      openModal('Nueva Compra / Cobro', `
+        <input id="f_fecha" type="date" value="${today}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <select id="f_comercio" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
+          <option value="Sam's Club">Sam's Club</option>
+          <option value="Mercado Libre">Mercado Libre</option>
+          <option value="AliExpress">AliExpress</option>
+          <option value="Amazon">Amazon</option>
+          <option value="Superboletos / Conciertos">Superboletos / Conciertos</option>
+          <option value="Otro">Otro</option>
+        </select>
+        <input id="f_art" type="text" placeholder="Artículos o descripción" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <select id="f_clasif" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
+          <option value="Encargo de Tercero (Por Cobrar)">Encargo de Tercero (Por Cobrar)</option>
+          <option value="Propia (Membresía de Tercero)">Propia (Membresía de Tercero — $0 por cobrar)</option>
+          <option value="Compartida">Compartida</option>
+        </select>
+        <input id="f_deudor" type="text" placeholder="Persona (ej. Hermana, Compañero)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="f_total" type="number" step="0.01" placeholder="Monto total ticket" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          <input id="f_cobrar" type="number" step="0.01" placeholder="Monto a cobrar" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        </div>
+        <button onclick="saveCobro()" class="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold">Guardar Compra</button>
+      `);
+    }
+    function saveCobro() {
+      const clasif = document.getElementById('f_clasif').value;
+      const tot = parseFloat(document.getElementById('f_total').value || '0');
+      const cob = clasif === 'Propia (Membresía de Tercero)' ? 0 : parseFloat(document.getElementById('f_cobrar').value || tot);
+      state.cobros.unshift({
+        id: 'COB-' + Date.now(),
+        fecha: document.getElementById('f_fecha').value,
+        comercio: document.getElementById('f_comercio').value,
+        articulos: document.getElementById('f_art').value || 'Compra general',
+        clasificacion: clasif,
+        deudor: document.getElementById('f_deudor').value || 'Por definir',
+        tarjeta: 'Tarjeta Principal',
+        total: tot, cobrar: cob, efectivo: 0, transferencia: 0, nota: ''
+      });
+      closeModal(); saveLocal();
+    }
 
-      if (type === 'NEW_COMPRA') {
-        title.textContent = 'Registrar Nueva Compra para Otro / Tercero';
-        body.innerHTML = `
-          <div><label class="block text-slate-400 mb-1">Fecha</label><input id="gf_fecha" type="date" value="${today}" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          <div><label class="block text-slate-400 mb-1">Persona / Deudor (A quién se lo compraste)</label><input id="gf_deudor" type="text" placeholder="Ej. Hermana / Familiar, Mamá, Octavio..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          <div><label class="block text-slate-400 mb-1">Comercio / Tienda</label><input id="gf_comercio" type="text" placeholder="Ej. Sam's Club, Amazon, Mercado Libre..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          <div><label class="block text-slate-400 mb-1">Artículos / Descripción</label><input id="gf_articulos" type="text" placeholder="Ej. Enfagrow 3kg, Refacción, Despensa..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          <div class="grid grid-cols-2 gap-2">
-            <div><label class="block text-slate-400 mb-1">Monto Total Compra ($)</label><input id="gf_total" type="number" step="0.01" placeholder="1000.00" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-            <div><label class="block text-slate-400 mb-1">Monto a Cobrarle ($)</label><input id="gf_cobrar" type="number" step="0.01" placeholder="1000.00" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          </div>
-          <div><label class="block text-slate-400 mb-1">Tarjeta o Medio con que Pagaste</label><input id="gf_tarjeta" type="text" value="Tarjeta Principal *0000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-        `;
-      } else if (type === 'NEW_CARD') {
-        title.textContent = 'Agregar Tarjeta de Crédito / Estado de Cuenta';
-        body.innerHTML = `
-          <div><label class="block text-slate-400 mb-1">Nombre de la Tarjeta</label><input id="gf_nombre" type="text" placeholder="Ej. BBVA Azul, Citibanamex, Nu..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          <div class="grid grid-cols-2 gap-2">
-            <div><label class="block text-slate-400 mb-1">Banco / Emisor</label><input id="gf_banco" type="text" placeholder="Ej. BBVA" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-            <div><label class="block text-slate-400 mb-1">Últimos 4 dígitos</label><input id="gf_term" type="text" maxlength="4" placeholder="1234" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div><label class="block text-slate-400 mb-1">Día de Corte (1-31)</label><input id="gf_corte" type="number" min="1" max="31" value="10" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-            <div><label class="block text-slate-400 mb-1">Día Límite de Pago (1-31)</label><input id="gf_pago" type="number" min="1" max="31" value="30" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div><label class="block text-slate-400 mb-1">Pago para No Generar Intereses ($)</label><input id="gf_noInt" type="number" step="0.01" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-            <div><label class="block text-slate-400 mb-1">Deuda Total con MSI ($)</label><input id="gf_saldoTotal" type="number" step="0.01" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          </div>
-          <div><label class="block text-slate-400 mb-1">Límite de Crédito ($)</label><input id="gf_limite" type="number" step="0.01" value="30000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-        `;
-      } else if (type === 'NEW_MSI') {
-        title.textContent = 'Agregar Cargo o Compra a Meses Sin Intereses (MSI)';
-        body.innerHTML = `
-          <div><label class="block text-slate-400 mb-1">Tarjeta</label><input id="gf_tarjeta" type="text" value="Tarjeta Principal *0000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          <div><label class="block text-slate-400 mb-1">Concepto / Compra</label><input id="gf_concepto" type="text" placeholder="Ej. Llantas Bridgestone / Herramienta..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          <div class="grid grid-cols-2 gap-2">
-            <div><label class="block text-slate-400 mb-1">Tipo de Cargo</label><input id="gf_tipo" type="text" value="Meses Sin Intereses" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-            <div><label class="block text-slate-400 mb-1">¿De quién es el gasto?</label><input id="gf_prop" type="text" value="Usuario (Propio)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          </div>
-          <div class="grid grid-cols-3 gap-2">
-            <div><label class="block text-slate-400 mb-1">Monto Total ($)</label><input id="gf_total" type="number" step="0.01" value="3000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-            <div><label class="block text-slate-400 mb-1">Plazo (Ej. 1/6)</label><input id="gf_plazo" type="text" value="1/6" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-            <div><label class="block text-slate-400 mb-1">Pago Mensual ($)</label><input id="gf_pagoMes" type="number" step="0.01" value="500" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          </div>
-        `;
-      } else if (type === 'NEW_DEUDA') {
-        title.textContent = 'Registrar Préstamo o Deuda que Debo a Alguien';
-        body.innerHTML = `
-          <div><label class="block text-slate-400 mb-1">Fecha</label><input id="gf_fecha" type="date" value="${today}" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          <div><label class="block text-slate-400 mb-1">Acreedor (A quién le debes)</label><input id="gf_acreedor" type="text" placeholder="Nombre de la persona..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          <div><label class="block text-slate-400 mb-1">Motivo / Concepto</label><input id="gf_motivo" type="text" placeholder="Ej. Préstamo efectivo, tanda, pago compartido..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          <div><label class="block text-slate-400 mb-1">Monto Total que Debes ($ MXN)</label><input id="gf_monto" type="number" step="0.01" placeholder="2000.00" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-        `;
-      } else if (type === 'NEW_INGRESO') {
-        title.textContent = 'Registrar Ingreso (Nómina, Efectivo o Reembolso)';
-        body.innerHTML = `
-          <div><label class="block text-slate-400 mb-1">Fecha</label><input id="gf_fecha" type="date" value="${today}" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          <div><label class="block text-slate-400 mb-1">Concepto / Fuente</label><input id="gf_concepto" type="text" placeholder="Ej. Quincena / Nómina / Venta / Reembolso..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-slate-400 mb-1">Medio de Recepción</label>
-              <select id="gf_medio" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white">
-                <option value="TRANSFERENCIA">📲 Transferencia / Banco</option>
-                <option value="EFECTIVO">💵 Efectivo en Mano</option>
-              </select>
-            </div>
-            <div><label class="block text-slate-400 mb-1">Monto ($ MXN)</label><input id="gf_monto" type="number" step="0.01" placeholder="5000.00" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-          </div>
-        `;
+    function openModalPrestamo() {
+      const today = new Date().toISOString().slice(0, 10);
+      openModal('Registrar Préstamo Otorgado', `
+        <input id="p_fecha" type="date" value="${today}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <input id="p_persona" type="text" placeholder="Persona (ej. Tío)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <input id="p_razon" type="text" placeholder="Razón o motivo del préstamo" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <select id="p_medio" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
+          <option value="TRANSFERENCIA">TRANSFERENCIA</option>
+          <option value="EFECTIVO">EFECTIVO</option>
+        </select>
+        <input id="p_monto" type="number" step="0.01" placeholder="Monto prestado (MXN)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <button onclick="savePrestamo()" class="w-full py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-semibold">Guardar Préstamo</button>
+      `);
+    }
+    function savePrestamo() {
+      state.prestamos.unshift({
+        id: 'PREST-' + Date.now(),
+        fecha: document.getElementById('p_fecha').value,
+        persona: document.getElementById('p_persona').value || 'Familiar',
+        razon: document.getElementById('p_razon').value || 'Préstamo personal',
+        medioEntrega: document.getElementById('p_medio').value,
+        monto: parseFloat(document.getElementById('p_monto').value || '0'),
+        abonoEfectivo: 0, abonoTransf: 0
+      });
+      closeModal(); saveLocal();
+    }
+
+    function openModalTarjeta() {
+      openModal('Agregar Tarjeta de Crédito', `
+        <input id="t_nom" type="text" placeholder="Nombre (ej. BBVA Azul *1234)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="t_corte" type="number" min="1" max="31" placeholder="Día corte (ej. 5)" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          <input id="t_pago" type="number" min="1" max="31" placeholder="Día límite pago (ej. 25)" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <input id="t_lim" type="number" placeholder="Límite" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          <input id="t_pni" type="number" placeholder="Pago No Int." class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          <input id="t_sal" type="number" placeholder="Saldo Total" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        </div>
+        <button onclick="saveTarjeta()" class="w-full py-2 rounded-lg bg-blue-600 text-white font-semibold">Guardar Tarjeta</button>
+      `);
+    }
+    function saveTarjeta() {
+      state.tarjetas.push({
+        id: 'card-' + Date.now(),
+        nombre: document.getElementById('t_nom').value || 'Tarjeta',
+        banco: 'Banco', terminacion: '0000',
+        diaCorte: parseInt(document.getElementById('t_corte').value || '5', 10),
+        diaPago: parseInt(document.getElementById('t_pago').value || '25', 10),
+        limite: parseFloat(document.getElementById('t_lim').value || '0'),
+        pagoNoIntereses: parseFloat(document.getElementById('t_pni').value || '0'),
+        saldoTotal: parseFloat(document.getElementById('t_sal').value || '0')
+      });
+      closeModal(); saveLocal();
+    }
+
+    function openModalMsi() {
+      openModal('Agregar Cargo / MSI', `
+        <input id="m_tar" type="text" placeholder="Tarjeta" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <input id="m_con" type="text" placeholder="Concepto" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <input id="m_pla" type="text" placeholder="Plazo (ej. 3/12)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="m_mes" type="number" placeholder="Pago Mensual" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          <input id="m_res" type="number" placeholder="Saldo Restante" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        </div>
+        <button onclick="saveMsi()" class="w-full py-2 rounded-lg bg-blue-600 text-white font-semibold">Guardar Cargo</button>
+      `);
+    }
+    function saveMsi() {
+      state.msiCargos.unshift({
+        id: 'msi-' + Date.now(),
+        tarjeta: document.getElementById('m_tar').value || 'Tarjeta',
+        concepto: document.getElementById('m_con').value || 'Cargo MSI',
+        tipo: 'MSI', propietario: 'Propio',
+        plazo: document.getElementById('m_pla').value || '1/1',
+        pagoMes: parseFloat(document.getElementById('m_mes').value || '0'),
+        restante: parseFloat(document.getElementById('m_res').value || '0'),
+        total: parseFloat(document.getElementById('m_res').value || '0')
+      });
+      closeModal(); saveLocal();
+    }
+
+    function openModalDeuda() {
+      const today = new Date().toISOString().slice(0, 10);
+      openModal('Registrar Deuda que Debo', `
+        <input id="d_fec" type="date" value="${today}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <input id="d_acr" type="text" placeholder="Acreedor (a quién le debes)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <input id="d_mot" type="text" placeholder="Motivo" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <input id="d_mon" type="number" placeholder="Monto original" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <button onclick="saveDeuda()" class="w-full py-2 rounded-lg bg-pink-600 text-white font-semibold">Guardar Deuda</button>
+      `);
+    }
+    function saveDeuda() {
+      state.deudasPagar.unshift({
+        id: 'deuda-' + Date.now(),
+        fecha: document.getElementById('d_fec').value,
+        acreedor: document.getElementById('d_acr').value || 'Acreedor',
+        motivo: document.getElementById('d_mot').value || 'Préstamo',
+        monto: parseFloat(document.getElementById('d_mon').value || '0'),
+        pagadoEfectivo: 0, pagadoTransf: 0
+      });
+      closeModal(); saveLocal();
+    }
+
+    function openModalFijo() {
+      openModal('Nuevo Gasto Fijo', `
+        <input id="gf_con" type="text" placeholder="Concepto (ej. Gasolina, Mesada Papá)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <input id="gf_cat" type="text" placeholder="Categoría (ej. Familia, Transporte)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="gf_per" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
+            <option value="Quincenal">Quincenal</option>
+            <option value="Mensual">Mensual</option>
+            <option value="Semanal">Semanal</option>
+            <option value="Bimestral">Bimestral</option>
+          </select>
+          <select id="gf_med" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
+            <option value="EFECTIVO">EFECTIVO</option>
+            <option value="TRANSFERENCIA">TRANSFERENCIA</option>
+            <option value="TARJETA">TARJETA</option>
+          </select>
+        </div>
+        <input id="gf_mon" type="number" step="0.01" placeholder="Monto por periodo" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <button onclick="saveFijo()" class="w-full py-2 rounded-lg bg-sky-600 text-white font-semibold">Guardar Gasto Fijo</button>
+      `);
+    }
+    function saveFijo() {
+      state.gastosFijos.push({
+        id: 'gf-' + Date.now(),
+        concepto: document.getElementById('gf_con').value || 'Gasto Fijo',
+        categoria: document.getElementById('gf_cat').value || 'General',
+        periodicidad: document.getElementById('gf_per').value,
+        medioPago: document.getElementById('gf_med').value,
+        monto: parseFloat(document.getElementById('gf_mon').value || '0'),
+        diaPago: 15, activo: true
+      });
+      closeModal(); saveLocal();
+    }
+
+    function openModalIngreso() {
+      const today = new Date().toISOString().slice(0, 10);
+      openModal('Registrar Ingreso', `
+        <input id="i_fec" type="date" value="${today}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <input id="i_con" type="text" placeholder="Concepto (ej. Nómina Quincenal)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <select id="i_med" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
+          <option value="TRANSFERENCIA">TRANSFERENCIA (Banco)</option>
+          <option value="EFECTIVO">EFECTIVO (Cartera)</option>
+        </select>
+        <input id="i_mon" type="number" step="0.01" placeholder="Monto" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <button onclick="saveIngreso()" class="w-full py-2 rounded-lg bg-emerald-600 text-white font-semibold">Guardar Ingreso</button>
+      `);
+    }
+    function saveIngreso() {
+      state.ingresos.unshift({
+        id: 'ing-' + Date.now(),
+        fecha: document.getElementById('i_fec').value,
+        concepto: document.getElementById('i_con').value || 'Ingreso',
+        categoria: 'Ingreso',
+        medio: document.getElementById('i_med').value,
+        monto: parseFloat(document.getElementById('i_mon').value || '0')
+      });
+      closeModal(); saveLocal();
+    }
+
+    // ==================== WHATSAPP WHITELIST PARSER ====================
+    function fillSampleWa() {
+      document.getElementById('waSender').value = 'Tío';
+      document.getElementById('waBody').value = 'Ya te transferí $2,500.00 por BBVA clave de rastreo 993812 a cuenta del préstamo.';
+    }
+    function parseWhatsApp() {
+      const sender = document.getElementById('waSender').value.trim();
+      const body = document.getElementById('waBody').value.trim();
+      const destino = document.getElementById('waDestino').value;
+      const resEl = document.getElementById('waResult');
+
+      const allowed = state.whitelist.find(w => w.activo && w.nombre.toLowerCase().includes(sender.toLowerCase()) && sender.length > 0);
+      if (!allowed) {
+        resEl.innerHTML = `<div class="p-2.5 rounded bg-rose-900/60 text-rose-200">Bloqueado: "${sender || 'Vacío'}" no está en tu Lista Blanca autorizada.</div>`;
+        return;
       }
 
-      modal.classList.remove('hidden');
+      const matchMonto = body.replace(/,/g, '').match(/\$?\s*(\d+(?:\.\d{1,2})?)/);
+      const monto = matchMonto ? parseFloat(matchMonto[1]) : 0;
+      if (!monto || monto <= 0) {
+        resEl.innerHTML = `<div class="p-2.5 rounded bg-amber-900/60 text-amber-200">No se detectó un monto válido en el mensaje.</div>`;
+        return;
+      }
+      const esEfectivo = /efectivo|mano|billete|cash/i.test(body);
+      const metodo = esEfectivo ? 'EFECTIVO' : 'TRANSFERENCIA';
+
+      let aplicado = false;
+      if (destino !== 'COBRO') {
+        const prest = state.prestamos.find(p => p.persona.toLowerCase().includes(allowed.nombre.toLowerCase()) && getPrestamoPendiente(p) > 0);
+        if (prest) {
+          if (metodo === 'EFECTIVO') prest.abonoEfectivo += monto;
+          else prest.abonoTransf += monto;
+          aplicado = `Préstamo (${prest.razon})`;
+        }
+      }
+      if (!aplicado && destino !== 'PRESTAMO') {
+        const cob = state.cobros.find(c => c.deudor.toLowerCase().includes(allowed.nombre.toLowerCase()) && getCobroPendiente(c) > 0);
+        if (cob) {
+          if (metodo === 'EFECTIVO') cob.efectivo += monto;
+          else cob.transferencia += monto;
+          aplicado = `Compra (${cob.comercio})`;
+        }
+      }
+
+      if (aplicado) {
+        saveLocal();
+        resEl.innerHTML = `<div class="p-2.5 rounded bg-emerald-900/60 text-emerald-200">Aplicado ${fmt(monto)} (${metodo}) de <strong>${allowed.nombre}</strong> a ${aplicado}.</div>`;
+      } else {
+        resEl.innerHTML = `<div class="p-2.5 rounded bg-amber-900/60 text-amber-200">Contacto autorizado (${allowed.nombre}), monto ${fmt(monto)} (${metodo}), pero no tiene saldos pendientes para descontar.</div>`;
+      }
     }
 
-    function downloadCalendarIcs() {
-      let icsLines = [
-        'BEGIN:VCALENDAR',
-        'VERSION:2.0',
-        'PRODID:-//FinTrack Pro Jesus Flores//MX'
-      ];
+    // ==================== NUBE NEON + RESPALDO JSON ====================
+    function openCloudModal() { document.getElementById('cloudModal').classList.remove('hidden'); }
+    function closeCloudModal() { document.getElementById('cloudModal').classList.add('hidden'); }
 
-      state.tarjetas.forEach(card => {
-        const { dateStr } = calcDaysToPay(card.diaPago);
-        const cleanDate = dateStr.replace(/-/g, '');
-        icsLines.push(
-          'BEGIN:VEVENT',
-          `DTSTART;VALUE=DATE:${cleanDate}`,
-          `SUMMARY:💳 Pagar Tarjeta ${card.nombre} (${fmtMoney(card.pagoNoIntereses)})`,
-          `DESCRIPTION:Fecha límite de pago de ${card.nombre}. Pago para no generar intereses: ${fmtMoney(card.pagoNoIntereses)}.`,
-          'END:VEVENT'
-        );
-      });
-
-      icsLines.push('END:VCALENDAR');
-      const blob = new Blob([icsLines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'alertas_pago_tarjetas_jesus.ics';
-      a.click();
-      showToast('Archivo de alertas .ics descargado para tu Calendario');
-    }
-
-    // ==================== EVENT LISTENERS SETUP ====================
-    window.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      renderAll();
-
-      // Tabs
-      document.querySelectorAll('.nav-tab').forEach(btn => {
-        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-      });
-
-      document.getElementById('btnGoToCards').addEventListener('click', () => switchTab('tarjetas'));
-      document.getElementById('btnQuickWhatsapp').addEventListener('click', () => switchTab('automatizacion'));
-      document.getElementById('btnDownloadAllIcs').addEventListener('click', downloadCalendarIcs);
-
-      // Filters in Cobros
-      ['filterDeudor', 'filterTipoCobro', 'filterEstadoCobro', 'searchCobros'].forEach(id => {
-        document.getElementById(id).addEventListener('input', renderCobrosTable);
-      });
-
-      document.getElementById('filterCardMsi').addEventListener('change', renderMsiTable);
-
-      // Delegated clicks on Cobros table
-      document.getElementById('tbodyCobros').addEventListener('click', (e) => {
-        const btn = e.target.closest('button');
-        if (!btn) return;
-        const id = btn.dataset.id;
-        const action = btn.dataset.action;
-
-        if (action === 'abono-cobro') {
-          openAbonoModal(id, 'COBRO');
-        } else if (action === 'toggle-propio') {
-          const item = state.cobros.find(c => c.id === id);
-          if (!item) return;
-          if (item.tipo === 'COBRAR' && Math.abs(item.cobrar - item.total) < 1) {
-            item.cobrar = Number((item.total / 2).toFixed(2));
-            showToast(`Cambiado a 50% compartido (${fmtMoney(item.cobrar)})`);
-          } else if (item.tipo === 'COBRAR') {
-            item.tipo = 'PROPIO';
-            item.cobrar = 0;
-            showToast('Marcado como Gasto Propio ($0 por cobrar)');
-          } else {
-            item.tipo = 'COBRAR';
-            item.cobrar = item.total;
-            if (item.deudor === 'Usuario (Propio)') item.deudor = 'Hermana / Familiar';
-            showToast(`Marcado 100% Por Cobrar (${fmtMoney(item.cobrar)})`);
-          }
-          saveState();
-        }
-      });
-
-      // Delegated clicks on MSI table
-      document.getElementById('tbodyMsiCargos').addEventListener('click', (e) => {
-        const btn = e.target.closest('button');
-        if (!btn || btn.dataset.action !== 'delete-msi') return;
-        state.msiCargos = state.msiCargos.filter(m => m.id !== btn.dataset.id);
-        saveState();
-        showToast('Cargo eliminado');
-      });
-
-      // Delegated clicks on Deudas table
-      document.getElementById('tbodyDeudasPagar').addEventListener('click', (e) => {
-        const btn = e.target.closest('button');
-        if (!btn || btn.dataset.action !== 'abono-deuda') return;
-        openAbonoModal(btn.dataset.id, 'DEUDA');
-      });
-
-      // Delegated clicks on Ingresos table
-      document.getElementById('tbodyIngresos').addEventListener('click', (e) => {
-        const btn = e.target.closest('button');
-        if (!btn || btn.dataset.action !== 'delete-ingreso') return;
-        state.ingresos = state.ingresos.filter(i => i.id !== btn.dataset.id);
-        saveState();
-        showToast('Ingreso eliminado');
-      });
-
-      // Inline card cut/pay day edits
-      document.getElementById('cardsGridContainer').addEventListener('change', (e) => {
-        const inp = e.target.closest('.card-inline-input');
-        if (!inp) return;
-        const card = state.tarjetas.find(c => c.id === inp.dataset.cardId);
-        if (card) {
-          card[inp.dataset.field] = Math.min(31, Math.max(1, parseInt(inp.value, 10) || 1));
-          saveState();
-          showToast(`Fecha actualizada para ${card.nombre}`);
-        }
-      });
-
-      // Abono Modal buttons
-      document.getElementById('btnCloseModalAbono').addEventListener('click', () => document.getElementById('modalAbono').classList.add('hidden'));
-      document.getElementById('btnCancelAbono').addEventListener('click', () => document.getElementById('modalAbono').classList.add('hidden'));
-      document.getElementById('btnSaveAbono').addEventListener('click', () => {
-        const id = document.getElementById('modalAbonoTargetId').value;
-        const mode = document.getElementById('modalAbonoMode').value;
-        const metodo = document.getElementById('modalAbonoMetodo').value;
-        const monto = parseFloat(document.getElementById('modalAbonoMonto').value) || 0;
-        const nota = document.getElementById('modalAbonoNota').value;
-
-        if (monto <= 0) return;
-
-        if (mode === 'COBRO') {
-          const item = state.cobros.find(c => c.id === id);
-          if (item) {
-            if (metodo === 'EFECTIVO') item.efectivo += monto;
-            else item.transferencia += monto;
-            if (nota) item.nota = (item.nota ? item.nota + ' | ' : '') + nota;
-            showToast(`Abono de ${fmtMoney(monto)} en ${metodo.toLowerCase()} registrado`);
-          }
-        } else {
-          const deuda = state.deudasPagar.find(d => d.id === id);
-          if (deuda) {
-            if (metodo === 'EFECTIVO') deuda.pagadoEfectivo += monto;
-            else deuda.pagadoTransf += monto;
-            showToast(`Pago de ${fmtMoney(monto)} registrado`);
-          }
-        }
-
-        document.getElementById('modalAbono').classList.add('hidden');
-        saveState();
-      });
-
-      // Open Generic Modals
-      document.getElementById('btnOpenNewCompraModal').addEventListener('click', () => openGenericModal('NEW_COMPRA'));
-      document.getElementById('btnAddCompraFromDash').addEventListener('click', () => openGenericModal('NEW_COMPRA'));
-      document.getElementById('btnOpenNewCardModal').addEventListener('click', () => openGenericModal('NEW_CARD'));
-      document.getElementById('btnAddCardFromDash').addEventListener('click', () => openGenericModal('NEW_CARD'));
-      document.getElementById('btnOpenNewMsiModal').addEventListener('click', () => openGenericModal('NEW_MSI'));
-      document.getElementById('btnOpenNewDeudaModal').addEventListener('click', () => openGenericModal('NEW_DEUDA'));
-      document.getElementById('btnOpenNewIngresoModal').addEventListener('click', () => openGenericModal('NEW_INGRESO'));
-
-      document.getElementById('btnCloseGenericModal').addEventListener('click', () => document.getElementById('modalGenericForm').classList.add('hidden'));
-      document.getElementById('btnCancelGenericModal').addEventListener('click', () => document.getElementById('modalGenericForm').classList.add('hidden'));
-
-      document.getElementById('btnSaveGenericModal').addEventListener('click', () => {
-        const type = document.getElementById('genericModalType').value;
-        if (type === 'NEW_COMPRA') {
-          const total = parseFloat(document.getElementById('gf_total').value) || 0;
-          const cobrar = parseFloat(document.getElementById('gf_cobrar').value) || total;
-          state.cobros.unshift({
-            id: 'MAN-' + Date.now().toString().slice(-6),
-            fecha: document.getElementById('gf_fecha').value,
-            comercio: document.getElementById('gf_comercio').value || 'Tienda',
-            articulos: document.getElementById('gf_articulos').value || 'Compra registrada',
-            deudor: document.getElementById('gf_deudor').value || 'Hermana / Familiar',
-            tipo: cobrar > 0 ? 'COBRAR' : 'PROPIO',
-            tarjeta: document.getElementById('gf_tarjeta').value || 'Tarjeta Principal *0000',
-            total,
-            cobrar,
-            efectivo: 0,
-            transferencia: 0,
-            url: 'https://mail.google.com/mail/?authuser=tu.correo@gmail.com',
-            nota: 'Registro manual'
-          });
-          showToast('Nueva compra registrada');
-        } else if (type === 'NEW_CARD') {
-          state.tarjetas.push({
-            id: 'card-' + Date.now(),
-            nombre: document.getElementById('gf_nombre').value || 'Nueva Tarjeta',
-            banco: document.getElementById('gf_banco').value || 'Banco',
-            terminacion: document.getElementById('gf_term').value || '0000',
-            diaCorte: parseInt(document.getElementById('gf_corte').value, 10) || 10,
-            diaPago: parseInt(document.getElementById('gf_pago').value, 10) || 30,
-            pagoNoIntereses: parseFloat(document.getElementById('gf_noInt').value) || 0,
-            saldoTotal: parseFloat(document.getElementById('gf_saldoTotal').value) || 0,
-            limite: parseFloat(document.getElementById('gf_limite').value) || 20000,
-            nota: 'Agregada desde estado de cuenta'
-          });
-          showToast('Tarjeta agregada al semáforo');
-        } else if (type === 'NEW_MSI') {
-          const total = parseFloat(document.getElementById('gf_total').value) || 0;
-          const pagoMes = parseFloat(document.getElementById('gf_pagoMes').value) || 0;
-          state.msiCargos.push({
-            id: 'msi-' + Date.now(),
-            tarjeta: document.getElementById('gf_tarjeta').value,
-            concepto: document.getElementById('gf_concepto').value || 'Cargo MSI',
-            tipo: document.getElementById('gf_tipo').value,
-            propietario: document.getElementById('gf_prop').value,
-            total,
-            plazo: document.getElementById('gf_plazo').value,
-            pagoMes,
-            restante: total
-          });
-          showToast('Cargo agregado al desglose de tarjeta');
-        } else if (type === 'NEW_DEUDA') {
-          state.deudasPagar.push({
-            id: 'deuda-' + Date.now(),
-            fecha: document.getElementById('gf_fecha').value,
-            acreedor: document.getElementById('gf_acreedor').value || 'Acreedor',
-            motivo: document.getElementById('gf_motivo').value || 'Préstamo',
-            monto: parseFloat(document.getElementById('gf_monto').value) || 0,
-            pagadoEfectivo: 0,
-            pagadoTransf: 0
-          });
-          showToast('Deuda por pagar registrada');
-        } else if (type === 'NEW_INGRESO') {
-          state.ingresos.push({
-            id: 'ing-' + Date.now(),
-            fecha: document.getElementById('gf_fecha').value,
-            concepto: document.getElementById('gf_concepto').value || 'Ingreso',
-            categoria: 'Ingreso Registrado',
-            medio: document.getElementById('gf_medio').value,
-            monto: parseFloat(document.getElementById('gf_monto').value) || 0
-          });
-          showToast('Ingreso registrado en tu flujo');
-        }
-
-        document.getElementById('modalGenericForm').classList.add('hidden');
-        saveState();
-      });
-
-      // WhatsApp Parser Simulator
-      document.getElementById('btnLoadSampleWa1').addEventListener('click', () => {
-        document.getElementById('waInputText').value = "Hola Chuy, te acabo de transferir $1,020.95 por SPEI de lo de la lata de Enfagrow de Sam's Club del 14 de noviembre. Gracias!";
-      });
-      document.getElementById('btnLoadSampleWa2').addEventListener('click', () => {
-        document.getElementById('waInputText').value = "Chuy te dejé $1,200 en efectivo sobre la mesa para abonar a la cuenta de Hermana de Sam's.";
-      });
-
-      document.getElementById('btnParseWhatsapp').addEventListener('click', () => {
-        const raw = document.getElementById('waInputText').value.trim();
-        if (!raw) return;
-
-        const amountMatch = raw.match(/\$?\s?([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{2})?|[0-9]+(?:\.[0-9]{2})?)/);
-        const monto = amountMatch ? parseFloat(amountMatch[1].replace(/,/g, '')) : 0;
-        const isEfectivo = /efectivo|billete|mano|mesa/i.test(raw);
-        const metodo = isEfectivo ? 'EFECTIVO' : 'TRANSFERENCIA';
-        const isHermana = /karla|enfagrow|enfamil|sam|leche|toallitas|cheesecake/i.test(raw);
-        const persona = isHermana ? 'Hermana / Familiar' : 'Hermana / Familiar';
-
-        const box = document.getElementById('waParseResultBox');
-        box.classList.remove('hidden');
-
-        if (monto > 0) {
-          // Find oldest pending item for that person and apply
-          const pendingItem = state.cobros.find(c => c.deudor === persona && (c.cobrar - c.efectivo - c.transferencia) > 0.01);
-          if (pendingItem) {
-            if (metodo === 'EFECTIVO') pendingItem.efectivo += monto;
-            else pendingItem.transferencia += monto;
-            pendingItem.nota = (pendingItem.nota ? pendingItem.nota + ' | ' : '') + 'Abono WhatsApp auto';
-            saveState();
-            box.innerHTML = `
-              <div class="font-bold text-emerald-400">✅ Abono Detectado y Aplicado Automáticamente</div>
-              <div>• <strong>Persona detectada:</strong> ${persona}</div>
-              <div>• <strong>Monto extraído:</strong> ${fmtMoney(monto)}</div>
-              <div>• <strong>Método:</strong> ${metodo === 'EFECTIVO' ? '💵 Efectivo' : '📲 Transferencia SPEI'}</div>
-              <div>• <strong>Aplicado al pedido:</strong> ${pendingItem.fecha} (${pendingItem.id}) — ${pendingItem.articulos}</div>
-            `;
-            showToast(`Abono de WhatsApp por ${fmtMoney(monto)} aplicado`);
-          } else {
-            box.innerHTML = `<div class="text-amber-300">Se detectó un monto de ${fmtMoney(monto)} (${metodo}), pero no hay saldos pendientes para ${persona}.</div>`;
-          }
-        } else {
-          box.innerHTML = `<div class="text-rose-400">No se detectó un monto numérico en el mensaje.</div>`;
-        }
-      });
-
-      // Copy GS Code
-      document.getElementById('btnCopyGsCode').addEventListener('click', () => {
-        const code = document.getElementById('gsCodeBlock').innerText;
-        const ta = document.createElement('textarea');
-        ta.value = code;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast('Código Google Apps Script copiado al portapapeles');
-      });
-
-      // Export JSON
-      document.getElementById('btnExportJson').addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'fintrack_jesus_backup.json';
-        a.click();
-        showToast('Respaldo JSON descargado para tu repositorio GitHub');
-      });
-
-      // Export CSV
-      document.getElementById('btnExportCsv').addEventListener('click', () => {
-        const headers = ['Folio', 'Fecha', 'Comercio', 'Articulos', 'Deudor', 'Tipo', 'Tarjeta', 'Total', 'PorCobrar', 'AbonoEfectivo', 'AbonoTransferencia', 'SaldoPendiente'];
-        const rows = state.cobros.map(c => {
-          const saldo = Math.max(0, c.cobrar - c.efectivo - c.transferencia);
-          return [
-            c.id, c.fecha, `"${c.comercio}"`, `"${c.articulos.replace(/"/g, '""')}"`, `"${c.deudor}"`,
-            c.tipo, `"${c.tarjeta}"`, c.total, c.cobrar, c.efectivo, c.transferencia, saldo.toFixed(2)
-          ].join(',');
+    async function syncPushToNeon() {
+      const url = document.getElementById('cloudUrl').value.trim();
+      const pin = document.getElementById('cloudPin').value.trim();
+      const st = document.getElementById('cloudStatus');
+      st.textContent = 'Subiendo datos a Neon PostgreSQL...';
+      try {
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-app-pin': pin },
+          body: JSON.stringify({ action: 'sync_all', state })
         });
-        const csvContent = [headers.join(','), ...rows].join('\n');
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'cobros_compras_jesus_2026.csv';
-        a.click();
-        showToast('Tabla exportada en formato CSV');
-      });
+        const json = await resp.json();
+        if (json.ok) {
+          st.textContent = 'Sincronizado correctamente con Neon.';
+          document.getElementById('syncBadge').textContent = 'Conectado a Neon';
+          document.getElementById('syncBadge').className = 'ml-2 px-2 py-0.5 rounded-full bg-emerald-900/70 text-emerald-300 text-[11px]';
+        } else {
+          st.textContent = 'Error: ' + (json.error || 'No se pudo conectar');
+        }
+      } catch (e) {
+        st.textContent = 'No se encontró la API. Asegúrate de estar abriendo la app desde Vercel con DATABASE_URL configurada.';
+      }
+    }
 
-      // Reset Data
-      document.getElementById('btnResetData').addEventListener('click', () => {
-        state = JSON.parse(JSON.stringify(INITIAL_STATE));
-        saveState();
-        showToast('Datos restaurados a la auditoría original de Gmail');
-      });
-    });
+    async function syncPullFromNeon() {
+      const url = document.getElementById('cloudUrl').value.trim();
+      const pin = document.getElementById('cloudPin').value.trim();
+      const st = document.getElementById('cloudStatus');
+      st.textContent = 'Descargando datos desde Neon...';
+      try {
+        const resp = await fetch(url, { headers: { 'x-app-pin': pin } });
+        const json = await resp.json();
+        if (json.ok && json.data) {
+          const d = json.data;
+          state.cobros = (d.cobros || []).map(r => ({ id: r.id, fecha: String(r.fecha).slice(0,10), comercio: r.comercio, articulos: r.articulos, clasificacion: r.clasificacion, deudor: r.deudor, tarjeta: r.tarjeta, total: Number(r.monto_total), cobrar: Number(r.monto_a_cobrar), efectivo: Number(r.pagado_efectivo), transferencia: Number(r.pagado_transferencia), nota: r.nota }));
+          state.prestamos = (d.prestamos || []).map(p => ({ id: p.id, fecha: String(p.fecha).slice(0,10), persona: p.persona, razon: p.razon, medioEntrega: p.medio_entrega, monto: Number(p.monto_prestado), abonoEfectivo: Number(p.abono_efectivo), abonoTransf: Number(p.abono_transferencia), nota: p.nota }));
+          state.tarjetas = (d.tarjetas || []).map(t => ({ id: t.id, nombre: t.nombre, banco: t.banco, terminacion: t.terminacion, limite: Number(t.limite), diaCorte: Number(t.dia_corte), diaPago: Number(t.dia_pago), pagoNoIntereses: Number(t.pago_no_intereses), saldoTotal: Number(t.saldo_total), nota: t.nota }));
+          state.msiCargos = (d.msi || []).map(m => ({ id: m.id, tarjeta: m.tarjeta, concepto: m.concepto, tipo: m.tipo, propietario: m.propietario, total: Number(m.monto_total), plazo: m.plazo, pagoMes: Number(m.pago_mensual), restante: Number(m.saldo_restante) }));
+          state.deudasPagar = (d.deudas || []).map(x => ({ id: x.id, fecha: String(x.fecha).slice(0,10), acreedor: x.acreedor, motivo: x.motivo, monto: Number(x.monto_original), pagadoEfectivo: Number(x.pagado_efectivo), pagadoTransf: Number(x.pagado_transferencia) }));
+          state.gastosFijos = (d.gastosFijos || []).map(g => ({ id: g.id, concepto: g.concepto, categoria: g.categoria, periodicidad: g.periodicidad, monto: Number(g.monto), medioPago: g.medio_pago, diaPago: Number(g.dia_pago), activo: g.activo }));
+          state.ingresos = (d.ingresos || []).map(i => ({ id: i.id, fecha: String(i.fecha).slice(0,10), concepto: i.concepto, categoria: i.categoria, medio: i.medio, monto: Number(i.monto) }));
+          state.whitelist = (d.whitelist || []).map(w => ({ id: w.id, nombre: w.nombre_contacto, relacion: w.alias_o_relacion, activo: w.activo }));
+          saveLocal();
+          st.textContent = 'Datos descargados de Neon correctamente.';
+          document.getElementById('syncBadge').textContent = 'Conectado a Neon';
+          document.getElementById('syncBadge').className = 'ml-2 px-2 py-0.5 rounded-full bg-emerald-900/70 text-emerald-300 text-[11px]';
+        } else {
+          st.textContent = 'Error: ' + (json.error || 'Respuesta inválida');
+        }
+      } catch (e) {
+        st.textContent = 'No se encontró la API. Asegúrate de abrir la app desde Vercel.';
+      }
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'respaldo_finanzas_' + new Date().toISOString().slice(0, 10) + '.json';
+      a.click();
+    }
+
+    function importBackup(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          state = JSON.parse(e.target.result);
+          saveLocal();
+          showToast('Respaldo importado correctamente.');
+        } catch (err) { showToast('Archivo JSON inválido.'); }
+      };
+      reader.readAsText(file);
+    }
+
+    loadLocal();
+    renderAll();
   </script>
+  <div id="toastBox" class="hidden fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white shadow-lg"></div>
 </body>
 </html>
